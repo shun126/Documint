@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 
 <head>
 	<meta charset="UTF-8" />
@@ -9,7 +9,7 @@
 	<title>{{title}}</title>
 
 	<!-- stylesheet (dataTables) -->
-	<link href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css" rel="stylesheet"/> 
+	<link href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css" rel="stylesheet"/>
 
 	<!-- stylesheet (bootstrap) -->
 	<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css" integrity="sha384-9aIt2nRpC12Uk9gS9baDl411NQApFmC26EwAOH8WgZl5MYYxFfc+NcPb1dKGj7Sk" crossorigin="anonymous">
@@ -35,27 +35,27 @@
 	<!-- navigation -->
 	<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
 		<div class="container">
-			<a class="navbar-brand" href="/">トップ</a>
+			<a class="navbar-brand" href="/">Documint</a>
 			<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarColor01" aria-controls="navbarColor01" aria-expanded="false" aria-label="Toggle navigation">
 				<span class="navbar-toggler-icon"></span>
 			</button>
 			<div class="collapse navbar-collapse" id="navbarColor01">
 				<ul class="navbar-nav me-auto">
 					<li class="nav-item">
-						<a class="nav-link" href="/index.html">ページ</a>
+						<a class="nav-link" href="/index.html">Home</a>
 					</li>
 					<li class="nav-item">
-						<a class="nav-link" href="/_page_list/page_list.html">ページ一覧</a>
+						<a class="nav-link" href="/_page_list/page_list.html">Page Index</a>
 					</li>
 				</ul>
 			</div>
 		</div>
 	</nav>
 
-	<!-- コンテンツ -->
+	<!-- content -->
 	<div class="container">
 		<div class="row">
-			<!-- メインページ -->
+			<!-- main page -->
 			<main role="main" class="col-9">
 				{{body}}
 			</main>
@@ -64,7 +64,7 @@
 			</div>
 		</div>
 
-		<!-- フッター -->
+		<!-- footer -->
 		<div class="row">
 		<footer id="footer">
 			<div class="container">
@@ -73,6 +73,9 @@
 				</ul>
 				<p>
 				Based on <a href="https://getbootstrap.com" rel="nofollow">Bootstrap</a> and <a href="https://bootswatch.com" rel="nofollow">Bootswatch</a>.
+				</p>
+				<p>
+				Documint {{documint_version}} by Shun Moriya.
 				</p>
 			</div>
 		</footer>
