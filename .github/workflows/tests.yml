@@ -1,0 +1,45 @@
+name: Run regression tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Ensure PHP is available
+        run: |
+          if ! command -v php >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y php-cli
+          fi
+          php -v
+
+      - name: Run tests
+        shell: bash
+        run: |
+          set -uo pipefail
+
+          status=0
+          for test_file in tests/*.php; do
+            echo "::group::${test_file}"
+            if ! php "${test_file}"; then
+              echo "::error file=${test_file}::Test failed"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "${status}"
