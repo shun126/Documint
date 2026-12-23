@@ -148,7 +148,7 @@ function build_category_list_markdown($pages, $filter, $heading_level = 2, $outp
 				foreach ($categories[$category] as $page)
 				{
 					$linkPath = $outputPath !== NULL ? build_relative_link_path($outputPath, $page->getOutputFilePath()) : $page->getNetworkPath();
-					$body .= "* [" . $page->getTitle() . "](" . $linkPath . ")\n";
+					$body .= "* [" . escape_title_markdown($page->getTitle()) . "](" . $linkPath . ")\n";
 				}
 			}
 			$body .= "\n";
@@ -163,7 +163,7 @@ function build_category_list_markdown($pages, $filter, $heading_level = 2, $outp
 		foreach ($category_pages as $page)
 		{
 			$linkPath = $outputPath !== NULL ? build_relative_link_path($outputPath, $page->getOutputFilePath()) : $page->getNetworkPath();
-			$body .= "* [" . $page->getTitle() . "](" . $linkPath . ")\n";
+			$body .= "* [" . escape_title_markdown($page->getTitle()) . "](" . $linkPath . ")\n";
 		}
 		$body .= "\n";
 	}

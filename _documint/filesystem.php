@@ -116,6 +116,17 @@ function validate_input_file($path, $description = 'Input file')
 	}
 }
 
+/**
+ * Remove a UTF-8 byte order mark from the beginning of text.
+ */
+function strip_utf8_bom($text)
+{
+	return strncmp($text, "\xEF\xBB\xBF", 3) === 0 ? substr($text, 3) : $text;
+}
+
+/**
+ * Open an input file and skip its UTF-8 byte order mark.
+ */
 function open_input_file($path, $description = 'Input file')
 {
 	validate_input_file($path, $description);
@@ -123,6 +134,10 @@ function open_input_file($path, $description = 'Input file')
 	if ($handle === false)
 	{
 		throw new RuntimeException($description . " cannot be opened. '" . $path . "'");
+	}
+	if (fread($handle, 3) !== "\xEF\xBB\xBF")
+	{
+		rewind($handle);
 	}
 	return $handle;
 }
