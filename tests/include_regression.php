@@ -38,6 +38,12 @@ $files = [
 	'part.md' => "included **bold**\n",
 ];
 
+// File names that need more than ASCII letters, digits, dots, and slashes.
+$specialNames = ['my-part.txt', 'my_part.txt', 'my part (1).txt', '部品.txt'];
+foreach ($specialNames as $name)
+	$files[$name] = "included **bold**\n";
+$files['bom.txt'] = "\xEF\xBB\xBF# With BOM\n";
+
 /*
 Render a page that includes one file between two Markdown paragraphs.
 */
@@ -67,6 +73,9 @@ try
 	expect_contains($fragment, render_include($testRoot, 'part.htm'), '.htm is included as is');
 	expect_contains('<img src="https://plantuml.example.com/svg/' . encodep($diagram) . '"', render_include($testRoot, 'diagram.pu'), '.pu is rendered by the configured PlantUML server');
 	expect_contains('<p>included <strong>bold</strong></p>', render_include($testRoot, 'part.md'), '.md is converted as Markdown');
+	foreach ($specialNames as $name)
+		expect_contains('<p>included <strong>bold</strong></p>', render_include($testRoot, $name), $name . ' is included');
+	expect_contains('<h1>With BOM</h1>', render_include($testRoot, 'bom.txt'), 'byte order mark is removed from an included file');
 	if ($reportedErrors !== [])
 		throw new RuntimeException('Unexpected include error: ' . implode(' / ', $reportedErrors));
 
@@ -74,6 +83,17 @@ try
 	if (count($reportedErrors) !== 1)
 		throw new RuntimeException('A missing include must report exactly one error');
 	expect_contains("line 3", $reportedErrors[0], 'missing include reports its line');
+
+	$reportedErrors = [];
+	render_include($testRoot, 'my-missing.md');
+	if (count($reportedErrors) !== 1)
+		throw new RuntimeException('A missing include with a hyphen must report exactly one error');
+
+	$reportedErrors = [];
+	file_put_contents($testRoot . '/page.md', "Write `{{{ my-part.txt }}}` to include a file.\n");
+	expect_contains('<code>{{{ my-part.txt }}}</code>', parse_md($testRoot . '/page.md', []), 'an include tag in inline code is not processed');
+	if ($reportedErrors !== [])
+		throw new RuntimeException('Unexpected include error: ' . implode(' / ', $reportedErrors));
 
 	echo "Include regressions passed\n";
 }

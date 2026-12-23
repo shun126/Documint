@@ -7,11 +7,16 @@
 - Added the optional `DOCUMINT_PLANTUML_SERVER_URL` setting to choose the PlantUML server or to stop sending diagrams to an external server.
 - Changed the default PlantUML server URL from HTTP to HTTPS.
 - Fixed `{{{ filename }}}` so that `.pu` files are rendered as PlantUML, and `.html` and `.htm` files are included as HTML fragments. They were processed as Markdown before.
+- Fixed `{{{ filename }}}` so that file names may contain spaces, hyphens, underscores, and non-ASCII characters.
+- Fixed page titles that contain `&`, `<`, `>`, `[`, or `]` in generated pages and page lists.
+- Fixed the first line of Markdown files, templates, and included files that start with a UTF-8 byte order mark.
 - Added a workflow that runs the regression tests for pull requests and pushes to `main`.
 
 Upgrade notes:
 
 - Markdown inside included `.html` and `.htm` files is no longer converted. For fragments written in Markdown, use another extension, such as `.txt`.
+- HTML tags in a heading are shown as text when the heading is used as the page title. Use `{{title ...}}` to set a plain title.
+- A `{{{ filename }}}` tag that was ignored because of its file name now includes the file, or reports an error when the file does not exist.
 - Release package: extract the new files over the old ones. Your existing `config.php` is kept.
 - Git checkout: back up `_documint/config.php` before pulling, because the update removes the tracked file, then restore it. If you never edited it, copy `config.sample.php` to `config.php` and change the password.
 

@@ -82,7 +82,7 @@ function build_html_from_markdown($pages)
 	foreach ($pages as $page)
 	{
 		echo "<tr>";
-		echo "<td>" . $page->getTitle() . "</td><td><a href=\"" . $page->getNetworkPath() . "\">" . $page->getNetworkPath() . "</a></td><td>" . $page->getFilePath() . "</td>";
+		echo "<td>" . escape_title_html($page->getTitle()) . "</td><td><a href=\"" . $page->getNetworkPath() . "\">" . $page->getNetworkPath() . "</a></td><td>" . $page->getFilePath() . "</td>";
 		echo "</tr>";
 
 		try
@@ -189,7 +189,7 @@ function generate_page_list_html($pages, $fileBasePath, $networkBasePath)
 	$html = "<h1>List of Pages</h1>";
 	foreach ($pages as $page)
 	{
-		$html .= '<li><a href="' . $page->getNetworkPath() . '">' . $page->getTitle() . '</a></li>';
+		$html .= '<li><a href="' . $page->getNetworkPath() . '">' . escape_title_html($page->getTitle()) . '</a></li>';
 	}
 
 	$sidebar_markdown_file_name = resolve_sidebar_path($fileBasePath);
@@ -236,7 +236,7 @@ function generate_category_pages_html($pages, $fileBasePath, $networkBasePath)
 		$body .= "<ul>";
 		foreach ($category_pages as $page)
 		{
-			$body .= '<li><a href="' . $page->getNetworkPath() . '">' . htmlspecialchars($page->getTitle(), ENT_QUOTES, 'UTF-8') . '</a></li>';
+			$body .= '<li><a href="' . $page->getNetworkPath() . '">' . escape_title_html($page->getTitle()) . '</a></li>';
 		}
 		$body .= "</ul>";
 		$html = template($template_file_name, 'Category: ' . $category, $body, $sidebar_html);
