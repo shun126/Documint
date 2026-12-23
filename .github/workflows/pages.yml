@@ -105,6 +105,8 @@ jobs:
           test -f "${site_dir}/category-workflow.html"
           test -f "${site_dir}/feature-reference.html"
           test -f "${site_dir}/_page_list/index.html"
+          test -f "${site_dir}/_page_list/search-index.json"
+          test -f "${site_dir}/_page_list/search.js"
           test -f "${site_dir}/sitemap.xml"
           test -d "${site_dir}/images"
           test ! -e "${site_dir}/README.html"

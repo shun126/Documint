@@ -112,9 +112,14 @@ function is_same_file($pathA, $pathB)
 Find generated files that are no longer part of the site.
 @return array Relative paths of the outdated files.
 */
-function find_outdated_generated_files($previousFiles, $pages, $fileBasePath)
+function find_outdated_generated_files($previousFiles, $pages, $fileBasePath, $usesSearch = false)
 {
 	$currentOutputs = [DOCUMINT_PAGE_LIST_DIR_NAME . '/index.html' => true];
+	if ($usesSearch)
+	{
+		$currentOutputs[DOCUMINT_PAGE_LIST_DIR_NAME . '/' . DOCUMINT_SEARCH_INDEX_FILE_NAME] = true;
+		$currentOutputs[DOCUMINT_PAGE_LIST_DIR_NAME . '/' . DOCUMINT_SEARCH_SCRIPT_FILE_NAME] = true;
+	}
 	$currentSources = [];
 	foreach ($pages as $page)
 	{

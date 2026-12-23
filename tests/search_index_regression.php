@@ -1,0 +1,99 @@
+<?php
+
+require_once __DIR__ . '/../_documint/constants.php';
+require_once __DIR__ . '/../_documint/parsedown/Parsedown.php';
+require_once __DIR__ . '/../_documint/model.php';
+require_once __DIR__ . '/../_documint/filesystem.php';
+require_once __DIR__ . '/../_documint/category.php';
+require_once __DIR__ . '/../_documint/markdown.php';
+require_once __DIR__ . '/../_documint/renderer.php';
+require_once __DIR__ . '/../_documint/generated_files.php';
+require_once __DIR__ . '/../_documint/search.php';
+require_once __DIR__ . '/../_documint/generator.php';
+require_once __DIR__ . '/../_documint/web.php';
+
+function check($condition, $description, $details = '')
+{
+	if (!$condition)
+		throw new RuntimeException('FAILED: ' . $description . "\n" . $details);
+}
+
+/*
+Delete the generated test site.
+*/
+function remove_directory($path)
+{
+	foreach (array_diff(scandir($path), ['.', '..']) as $name)
+	{
+		$child = $path . '/' . $name;
+		is_dir($child) ? remove_directory($child) : unlink($child);
+	}
+	rmdir($path);
+}
+
+$testRoot = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'documint_search_' . bin2hex(random_bytes(6));
+
+function generate($clean = false)
+{
+	global $testRoot;
+	ob_start();
+	try
+	{
+		generate_site_html(collect_markdown_pages($testRoot, '/docs'), $testRoot, '/docs', 'https://example.test', $clean);
+	}
+	finally
+	{
+		$log = ob_get_clean();
+	}
+	check(!generation_error_occurred(), 'generation succeeds', $log);
+}
+
+try
+{
+	mkdir($testRoot . '/sub dir', 0777, true);
+	file_put_contents($testRoot . '/template.html', "<title>{{title}}</title>\n{{search}}\n{{body}}\n");
+	file_put_contents($testRoot . '/sidebar.md', "sidebaronly\n");
+	file_put_contents($testRoot . '/sub dir/R&D.md', "# A &amp; B <T>\n\n{{category Guide, C#}}\n\n## Install `tool`\n\n検索は環境の\n構築に**重要**です。\n\n- one\n- two\n\n```cpp\nif (a < b) run();\n```\n");
+	file_put_contents($testRoot . '/noise.md', "# Noise\n\nvisible\n\n```mermaid\ngraph TB\n hiddenmermaid --> B\n```\n\n{{html}}\n<script>var hiddenscript = '</p>';</script>\n<style>.hiddenstyle { color: red; }</style>\n<!-- hiddencomment -->\n<p>raw</p>\n{{/html}}\n");
+	file_put_contents($testRoot . '/dynamic.md', "{{output_extension php}}\n# Dynamic\n\n{{html}}\n<?php \$password = 'hiddenphp ?> hiddentail'; ?>\n{{/html}}\n");
+	generate();
+
+	$json = (string)file_get_contents($testRoot . '/_page_list/search-index.json');
+	$index = json_decode($json, true);
+	check(is_array($index) && $index['version'] === 1, 'index is valid JSON', $json);
+	$pages = array_column($index['pages'], NULL, 'title');
+	check(count($index['pages']) === 3 && !isset($pages['sidebar']) && strpos($json, 'sidebaronly') === false, 'sidebar is not a search result', $json);
+
+	$page = $pages['A & B <T>'];
+	check($page['url'] === '../sub%20dir/R%26D.html', 'URL is relative to the index and encoded', $json);
+	check($page['categories'] === ['Guide', 'C#'], 'categories are recorded', $json);
+	check(in_array('Install tool', $page['headings'], true) && strpos($page['text'], 'Install') === false, 'headings are separate from the text', $json);
+	check(strpos($page['text'], '検索は環境の構築に重要です。') !== false, 'line breaks and inline markup do not split Japanese phrases', $json);
+	check(strpos($page['text'], 'one two') !== false, 'blocks are separated', $json);
+	check(strpos($page['text'], 'if (a < b) run();') !== false, 'code is searchable', $json);
+
+	check($pages['Noise']['text'] === 'visible raw', 'diagrams, scripts, styles, and comments are not searchable', $json);
+	check($pages['Dynamic']['text'] === '' && $pages['Dynamic']['headings'] === [], 'server-side code is not published', $json);
+	check(strpos($json, 'hidden') === false, 'hidden text is not in the index', $json);
+
+	// The search box works from any directory, and the script is copied.
+	$html = (string)file_get_contents($testRoot . '/sub dir/R&D.html');
+	check(strpos($html, 'data-documint-search-index="../_page_list/search-index.json"') !== false && strpos($html, 'src="../_page_list/search.js?v=') !== false, 'search box in a subdirectory', $html);
+	$html = (string)file_get_contents($testRoot . '/_page_list/index.html');
+	check(strpos($html, 'data-documint-search-index="search-index.json"') !== false, 'search box in the page list', $html);
+	check(file_get_contents($testRoot . '/_page_list/search.js') === file_get_contents(__DIR__ . '/../_documint/search.js'), 'script is copied');
+
+	// The files are not current when no template uses the search tag.
+	generate(true);
+	check(is_file($testRoot . '/_page_list/search-index.json') && is_file($testRoot . '/_page_list/search.js'), 'current search files are not deleted');
+	check(!template_uses_search($testRoot . '/sidebar.md') && template_uses_search(__DIR__ . '/../_documint/template.html'), 'search tag is detected');
+	$outdated = find_outdated_generated_files(load_generated_files_record($testRoot), collect_markdown_pages($testRoot, '/docs'), $testRoot, false);
+	check($outdated === ['_page_list/search-index.json', '_page_list/search.js'], 'unused search files are outdated', print_r($outdated, true));
+
+	echo "Search index regressions passed\n";
+}
+finally
+{
+	if (is_dir($testRoot))
+		remove_directory($testRoot);
+}
