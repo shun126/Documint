@@ -71,6 +71,21 @@ CLI 実行は成功すると終了ステータス `0` を返します。生成�
 php _documint/index.php --id=admin --password=your-password --mode=site --root-url=https://example.com --base-path=docs
 ```
 
+### 警告
+
+次の問題がある場合は警告を表示し、サイトの生成は続けます。
+
+- 存在しない `.md` ファイルや、ページとして生成されない `.md` ファイルへのリンクがある。
+- 以前に生成した HTML の元になる Markdown やカテゴリーがなくなっている。このような HTML は `sitemap.xml` に含まれません。
+
+CLI では、警告を標準エラー出力へ書き込みます。CI などで警告を失敗として扱う場合は、`--strict` を指定します。警告があると、終了ステータスが `1` になります。
+
+```bash
+php _documint/index.php --id=admin --password=your-password --mode=site --strict
+```
+
+不要になった HTML を削除するには、`--clean` を指定するか、ブラウザーの画面で削除のチェックボックスを選択します。Documint は生成したファイルを `_page_list/.generated-files.json` に記録し、記録した後に内容が変わっていないファイルだけを削除します。自分で書いた HTML や編集した HTML は残ります。生成中にエラーが発生した場合は、何も削除しません。
+
 チュートリアルは [docs/README.md](docs/README.md) を参照してください。
 
 ## テンプレートタグ

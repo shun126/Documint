@@ -38,6 +38,7 @@
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'category.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'markdown.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'renderer.php';
+	require_once __DIR__ . DIRECTORY_SEPARATOR . 'generated_files.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'generator.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'web.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'controller.php';

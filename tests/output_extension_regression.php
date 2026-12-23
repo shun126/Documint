@@ -7,6 +7,7 @@ require_once __DIR__ . '/../_documint/filesystem.php';
 require_once __DIR__ . '/../_documint/category.php';
 require_once __DIR__ . '/../_documint/markdown.php';
 require_once __DIR__ . '/../_documint/renderer.php';
+require_once __DIR__ . '/../_documint/generated_files.php';
 require_once __DIR__ . '/../_documint/generator.php';
 require_once __DIR__ . '/../_documint/web.php';
 
@@ -92,6 +93,7 @@ try
 		$files[] = $page->getOutputFilePath();
 	$files[] = $testRoot . '/sitemap.xml';
 	$files[] = $testRoot . '/_page_list/index.html';
+	$files[] = get_generated_files_record_path($testRoot);
 	$directories[] = $testRoot . '/_page_list';
 	ob_start();
 	try

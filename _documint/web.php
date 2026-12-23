@@ -69,6 +69,10 @@ function render_generation_form($selectedMode = 'site')
 		echo '<label class="form-check-label" for="' . $id . '">' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</label>';
 		echo '</div>';
 	}
+	echo '<div class="form-check mt-3">';
+	echo '<input class="form-check-input" type="checkbox" name="clean" id="documint_clean" value="1">';
+	echo '<label class="form-check-label" for="documint_clean">Delete generated files whose Markdown source or category no longer exists</label>';
+	echo '</div>';
 	echo '<button type="submit" class="btn btn-primary mt-3">Start Generation</button>';
 	echo '</div>';
 	echo '</form>';

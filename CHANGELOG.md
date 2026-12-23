@@ -10,6 +10,8 @@
 - Fixed `{{{ filename }}}` so that file names may contain spaces, hyphens, underscores, and non-ASCII characters.
 - Fixed page titles that contain `&`, `<`, `>`, `[`, or `]` in generated pages and page lists.
 - Fixed the first line of Markdown files, templates, and included files that start with a UTF-8 byte order mark.
+- Added warnings for links to Markdown files that do not exist or are not generated, and the `--strict` option to exit with status `1` when there is a warning.
+- Generated HTML files are now recorded. Files whose Markdown source or category no longer exists are reported and excluded from `sitemap.xml`. Use `--clean`, or the delete option in the browser, to delete them.
 - Added a workflow that runs the regression tests for pull requests and pushes to `main`.
 
 Upgrade notes:
@@ -17,6 +19,7 @@ Upgrade notes:
 - Markdown inside included `.html` and `.htm` files is no longer converted. For fragments written in Markdown, use another extension, such as `.txt`.
 - HTML tags in a heading are shown as text when the heading is used as the page title. Use `{{title ...}}` to set a plain title.
 - A `{{{ filename }}}` tag that was ignored because of its file name now includes the file, or reports an error when the file does not exist.
+- HTML files left over from versions before this one are not in the record. Delete them by hand once if they are still listed in `sitemap.xml`.
 - Release package: extract the new files over the old ones. Your existing `config.php` is kept.
 - Git checkout: back up `_documint/config.php` before pulling, because the update removes the tracked file, then restore it. If you never edited it, copy `config.sample.php` to `config.php` and change the password.
 
