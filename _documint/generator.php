@@ -66,10 +66,12 @@ function gather_markdown_info_in_directory(&$pages, $networkBasePath, $fileBaseP
 }
 /**
  * Build HTML files from gathered Markdown page information.
+ * @param $searchEntries  Receives the search index entry of each written page.
  * @return array Written output path => Markdown file path.
  */
-function build_html_from_markdown($pages)
+function build_html_from_markdown($pages, $fileBasePath, &$searchEntries)
 {
+	$searchEntries = [];
 	$writtenFiles = [];
 	echo '<table class="table table-hover" width="100%">';
 
@@ -98,15 +100,20 @@ function build_html_from_markdown($pages)
 			$sidebar_markdown_file_name = resolve_sidebar_path($filepath['dirname']);
 
 			$html = parse_md($page->getFilePath(), $pages, $outputHtmlPath);
+			$searchEntry = build_search_entry($page, $html, $fileBasePath);
 
 			$sidebar_html = '';
 			if ($sidebar_markdown_file_name != NULL)
 			{
 				$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputHtmlPath);
 			}
-			$html = template($template_file_name, $page->getTitle(), $html, $sidebar_html);
+			$html = template($template_file_name, $page->getTitle(), $html, $sidebar_html, render_search_html($outputHtmlPath, $fileBasePath));
 			write_output_file($outputHtmlPath, $html);
 			$writtenFiles[$outputHtmlPath] = $page->getFilePath();
+			if ($searchEntry !== NULL)
+			{
+				$searchEntries[] = $searchEntry;
+			}
 		}
 		catch (Throwable $e)
 		{
@@ -198,7 +205,7 @@ function generate_page_list_html($pages, $fileBasePath, $networkBasePath)
 	{
 		$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputPath);
 	}
-	$html = template($template_file_name, 'List of Pages', $html, $sidebar_html);
+	$html = template($template_file_name, 'List of Pages', $html, $sidebar_html, render_search_html($outputPath, $fileBasePath));
 	write_output_file($outputPath, $html);
 
 	echo 'generate <a href="' . $networkBasePath . '/' . DOCUMINT_PAGE_LIST_DIR_NAME . '/index.html">index.html</a></br>';
@@ -243,7 +250,7 @@ function generate_category_pages_html($pages, $fileBasePath, $networkBasePath)
 			$body .= '<li><a href="' . $page->getNetworkPath() . '">' . escape_title_html($page->getTitle()) . '</a></li>';
 		}
 		$body .= "</ul>";
-		$html = template($template_file_name, 'Category: ' . $category, $body, $sidebar_html);
+		$html = template($template_file_name, 'Category: ' . $category, $body, $sidebar_html, render_search_html($outputPath, $fileBasePath));
 		write_output_file($outputPath, $html);
 		$writtenFiles[$outputPath] = '';
 
@@ -342,6 +349,28 @@ function generate_sitemap_xml($fileBasePath, $networkBasePath, $rootUrl, $pages 
 }
 
 /*
+Return true when a page or a generated list has a search box.
+*/
+function site_uses_search($pages, $fileBasePath)
+{
+	$directories = [$fileBasePath => true];
+	foreach ($pages as $page)
+	{
+		$directories[dirname($page->getFilePath())] = true;
+	}
+	foreach (array_keys($directories) as $directory)
+	{
+		$templatePath = resolve_template_path((string)$directory);
+		if ($templatePath !== NULL && template_uses_search($templatePath))
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/*
 Generate all standard Documint site outputs.
 @param $clean  Delete generated files that are no longer part of the site.
 */
@@ -349,11 +378,17 @@ function generate_site_html($pages, $fileBasePath, $networkBasePath, $rootUrl, $
 {
 	validate_unique_page_output_paths($pages, $fileBasePath);
 	$previousFiles = load_generated_files_record($fileBasePath);
-	$writtenFiles = build_html_from_markdown($pages);
+	$writtenFiles = build_html_from_markdown($pages, $fileBasePath, $searchEntries);
 	$writtenFiles += generate_page_list_html($pages, $fileBasePath, $networkBasePath);
 	$writtenFiles += generate_category_pages_html($pages, $fileBasePath, $networkBasePath);
 
-	$outdatedFiles = find_outdated_generated_files($previousFiles, $pages, $fileBasePath);
+	$usesSearch = site_uses_search($pages, $fileBasePath);
+	if ($usesSearch)
+	{
+		$writtenFiles += generate_search_files($searchEntries, $fileBasePath, $networkBasePath);
+	}
+
+	$outdatedFiles = find_outdated_generated_files($previousFiles, $pages, $fileBasePath, $usesSearch);
 	$outdatedFiles = process_outdated_generated_files($outdatedFiles, $fileBasePath, $clean);
 	display_parse_warnings();
 	generate_sitemap_xml($fileBasePath, $networkBasePath, $rootUrl, $pages, $outdatedFiles);

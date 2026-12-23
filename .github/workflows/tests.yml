@@ -34,9 +34,13 @@ jobs:
           set -uo pipefail
 
           status=0
-          for test_file in tests/*.php; do
+          for test_file in tests/*.php tests/*.js; do
+            runner=php
+            if [[ "${test_file}" == *.js ]]; then
+              runner=node
+            fi
             echo "::group::${test_file}"
-            if ! php "${test_file}"; then
+            if ! "${runner}" "${test_file}"; then
               echo "::error file=${test_file}::Test failed"
               status=1
             fi
