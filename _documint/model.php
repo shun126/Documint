@@ -28,6 +28,9 @@ class PageInfomation
 		return $this->title;
 	}
 
+	/*
+	Get the URL path of the page. File names in it are already URL-encoded.
+	*/
 	public function getNetworkPath()
 	{
 		return $this->networkPath;

@@ -46,11 +46,8 @@ function gather_markdown_info_in_directory(&$pages, $networkBasePath, $fileBaseP
 							$outputFileName = 'index.' . $outputExtension;
 						}
 						$outputFilePath = $path_info['dirname'] . DIRECTORY_SEPARATOR . $outputFileName;
-						$network_path = $networkBasePath . $dir . '/' . $outputFileName;
-						if (DIRECTORY_SEPARATOR === "\\")
-						{
-							$network_path = str_replace(DIRECTORY_SEPARATOR, "/", $network_path);
-						}
+						// The base path is already part of a URL, so encode only the file path.
+						$network_path = $networkBasePath . encode_url_path($dir . '/' . $outputFileName);
 						$title = get_title_from_markdown($path);
 						$categories = get_categories_from_markdown($path);
 						$sourceRelativePath = str_replace('\\', '/', $dir . '/' . $file);
@@ -84,7 +81,9 @@ function build_html_from_markdown($pages)
 	foreach ($pages as $page)
 	{
 		echo "<tr>";
-		echo "<td>" . escape_title_html($page->getTitle()) . "</td><td><a href=\"" . $page->getNetworkPath() . "\">" . $page->getNetworkPath() . "</a></td><td>" . $page->getFilePath() . "</td>";
+		echo "<td>" . escape_title_html($page->getTitle()) . "</td>";
+		echo "<td><a href=\"" . $page->getNetworkPath() . "\">" . htmlspecialchars(rawurldecode($page->getNetworkPath()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</a></td>";
+		echo "<td>" . htmlspecialchars($page->getFilePath(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>";
 		echo "</tr>";
 
 		try
@@ -163,12 +162,7 @@ function gather_html_file_in_directory(&$urls, $rootUrl, $fileBasePath, $dir)
 						$extension = $path_info['extension'];
 						if ($extension === 'html' || $extension === 'htm')
 						{
-							$network_path = $rootUrl . $dir . '/' . $path_info['basename'];
-							if (DIRECTORY_SEPARATOR === "\\")
-							{
-								$network_path = str_replace(DIRECTORY_SEPARATOR, "/", $network_path);
-							}
-							$urls[] = $network_path;
+							$urls[] = $rootUrl . encode_url_path($dir . '/' . $path_info['basename']);
 						}
 					}
 				}
@@ -316,7 +310,7 @@ function generate_sitemap_xml($fileBasePath, $networkBasePath, $rootUrl, $pages 
 	gather_html_file_in_directory($urls, $rootUrl . $networkBasePath, $fileBasePath, '');
 	$urls = array_diff($urls, array_map(function($path) use ($rootUrl, $networkBasePath)
 	{
-		return $rootUrl . $networkBasePath . '/' . $path;
+		return $rootUrl . $networkBasePath . '/' . encode_url_path($path);
 	}, $excludedFiles));
 	foreach ($pages as $page)
 	{
@@ -336,7 +330,7 @@ function generate_sitemap_xml($fileBasePath, $networkBasePath, $rootUrl, $pages 
 	foreach ($urls as $url)
 	{
 		$sitemap .= '<url>';
-		$sitemap .= '<loc>' . $url . '</loc>';
+		$sitemap .= '<loc>' . htmlspecialchars($url, ENT_QUOTES | ENT_XML1 | ENT_SUBSTITUTE, 'UTF-8') . '</loc>';
 		$sitemap .= '</url>';
 		$sitemap .= "\n";
 	}
