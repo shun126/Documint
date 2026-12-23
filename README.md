@@ -18,6 +18,7 @@ Documint's own documentation is generated with Documint, so the docs are both a 
 - Convert Markdown files to HTML pages.
 - Apply `template.html` with `{{title}}`, `{{body}}`, and `{{sidebar}}`.
 - Resolve `sidebar.md` from the current directory or a parent directory.
+- Search the full text of all pages in the browser, without a server.
 - Generate `_page_list/index.html` automatically.
 - Assign categories to pages and generate category index pages.
 - Render Mermaid and PlantUML diagrams from fenced code blocks.
@@ -103,11 +104,26 @@ The HTML template can use these placeholders:
 {{title}}
 {{body}}
 {{sidebar}}
+{{search}}
 ```
 
 - `{{title}}` is replaced with the page title.
 - `{{body}}` is replaced with the converted Markdown body.
 - `{{sidebar}}` is replaced with the converted `sidebar.md` content.
+- `{{search}}` is replaced with a search box.
+
+### Search
+
+The default template has a search box. To add one to your own `template.html`, write `{{search}}` where it should appear, and generate the pages again. It also works on static hosting such as GitHub Pages.
+
+- It searches titles, headings, categories, and body text. A page must contain every word separated by spaces.
+- Words match any part of the text, so Japanese works. Upper and lower case, and full-width and half-width characters, are treated as the same.
+- The labels are Japanese when the template has `<html lang="ja">`, and English otherwise.
+
+The page text is written to `_page_list/search-index.json`, which browsers load when the search box is first used. The following are not in the index:
+
+- `sidebar.md`, diagrams, scripts, and HTML files that Documint did not generate.
+- The headings and text of pages with an extension other than `.html` or `.htm`, because they can contain server-side code. Their titles and categories are searchable.
 
 ## Markdown Tags
 

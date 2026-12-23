@@ -33,7 +33,7 @@ function escape_title_markdown($title)
 /**
  * Apply page content to an HTML template.
  */
-function template($filename, $title, $body, $sidebar_html)
+function template($filename, $title, $body, $sidebar_html, $search_html = '')
 {
 	$html = '';
 	$fh = open_input_file($filename, 'Template file');
@@ -52,6 +52,10 @@ function template($filename, $title, $body, $sidebar_html)
 			else if ('{{sidebar}}' === $match[0])
 			{
 				$line = str_replace('{{sidebar}}', $sidebar_html, $line);
+			}
+			else if ('{{search}}' === $match[0])
+			{
+				$line = str_replace('{{search}}', $search_html, $line);
 			}
 			else if ('{{documint_version}}' === $match[0])
 			{

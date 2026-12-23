@@ -15,6 +15,7 @@
 - Fixed links in page lists and category lists, and URLs in `sitemap.xml`, for file names that contain spaces or symbols such as `&`, `#`, and `(`.
 - Fixed category names that contain characters such as `<`, `[`, `#`, or `_` in category links and category lists.
 - Text in two braces, such as `{{ user.name }}`, is no longer treated as an include tag.
+- Added full-text search in the browser. The default template has a search box, and your own templates can add one with `{{search}}`.
 - Added a workflow that runs the regression tests for pull requests and pushes to `main`.
 
 Upgrade notes:
@@ -25,6 +26,7 @@ Upgrade notes:
 - HTML files left over from versions before this one are not in the record. Delete them by hand once if they are still listed in `sitemap.xml`.
 - `{{ filename }}` with two braces included a file by mistake. Use the documented `{{{ filename }}}` instead.
 - URLs in page lists and `sitemap.xml` are now percent-encoded, including non-ASCII file names. They still point to the same pages.
+- If you use the default template, generating the site now also writes the text of your pages to `_page_list/search-index.json`. To turn search off, use your own `template.html` without `{{search}}`.
 - Release package: extract the new files over the old ones. Your existing `config.php` is kept.
 - Git checkout: back up `_documint/config.php` before pulling, because the update removes the tracked file, then restore it. If you never edited it, copy `config.sample.php` to `config.php` and change the password.
 

@@ -54,6 +54,14 @@ You can also filter to specific categories:
 
 {{category_list size=3, Required, Reference, Moriya}}
 
+## Search
+
+Write `{{search}}` in `template.html` to show a search box. The box at the top of this page is an example. It searches titles, headings, categories, and body text without a server.
+
+```text
+{{search}}
+```
+
 ## Page List
 
 Use `{{page_list}}` to show every Markdown page discovered by Documint:
