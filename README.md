@@ -78,6 +78,21 @@ CLI runs exit with status `0` on success. If any generation error occurs, the er
 php _documint/index.php --id=admin --password=your-password --mode=site --root-url=https://example.com --base-path=docs
 ```
 
+### Warnings
+
+Documint reports the following problems as warnings and still generates the site:
+
+- A link to a `.md` file that does not exist, or that is not generated as a page.
+- An HTML file that Documint generated earlier, but whose Markdown source or category no longer exists. These files are excluded from `sitemap.xml`.
+
+CLI runs write warnings to standard error. Add `--strict` to exit with status `1` when there is a warning, for example in CI:
+
+```bash
+php _documint/index.php --id=admin --password=your-password --mode=site --strict
+```
+
+To delete the outdated HTML files, add `--clean`, or select the delete option in the browser. Documint records the files it generates in `_page_list/.generated-files.json`, and deletes only recorded files whose content has not changed since then. HTML files that you wrote or edited are kept, and nothing is deleted when generation reports an error.
+
 See the tutorial in [docs/README.md](docs/README.md).
 
 ## Template Tags

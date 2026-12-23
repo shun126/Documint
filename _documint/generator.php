@@ -69,9 +69,11 @@ function gather_markdown_info_in_directory(&$pages, $networkBasePath, $fileBaseP
 }
 /**
  * Build HTML files from gathered Markdown page information.
+ * @return array Written output path => Markdown file path.
  */
 function build_html_from_markdown($pages)
 {
+	$writtenFiles = [];
 	echo '<table class="table table-hover" width="100%">';
 
 	echo '<thead>';
@@ -105,6 +107,7 @@ function build_html_from_markdown($pages)
 			}
 			$html = template($template_file_name, $page->getTitle(), $html, $sidebar_html);
 			write_output_file($outputHtmlPath, $html);
+			$writtenFiles[$outputHtmlPath] = $page->getFilePath();
 		}
 		catch (Throwable $e)
 		{
@@ -114,6 +117,8 @@ function build_html_from_markdown($pages)
 
 	echo '</tbody>';
 	echo "</table>";
+
+	return $writtenFiles;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -177,6 +182,7 @@ function gather_html_file_in_directory(&$urls, $rootUrl, $fileBasePath, $dir)
 ////////////////////////////////////////////////////////////////////////////////
 /*
 Generate the page list HTML.
+@return array Written output path => ''.
 */
 function generate_page_list_html($pages, $fileBasePath, $networkBasePath)
 {
@@ -202,13 +208,17 @@ function generate_page_list_html($pages, $fileBasePath, $networkBasePath)
 	write_output_file($outputPath, $html);
 
 	echo 'generate <a href="' . $networkBasePath . '/' . DOCUMINT_PAGE_LIST_DIR_NAME . '/index.html">index.html</a></br>';
+
+	return [$outputPath => ''];
 }
 
 /*
 Generate category HTML pages.
+@return array Written output path => ''.
 */
 function generate_category_pages_html($pages, $fileBasePath, $networkBasePath)
 {
+	$writtenFiles = [];
 	$pageListDirectory = prepare_page_list_directory($fileBasePath);
 	$categories = build_category_page_map($pages);
 
@@ -241,6 +251,7 @@ function generate_category_pages_html($pages, $fileBasePath, $networkBasePath)
 		$body .= "</ul>";
 		$html = template($template_file_name, 'Category: ' . $category, $body, $sidebar_html);
 		write_output_file($outputPath, $html);
+		$writtenFiles[$outputPath] = '';
 
 		echo 'generate <a href="' . $networkBasePath . '/' . DOCUMINT_PAGE_LIST_DIR_NAME . '/' . get_category_page_file_name($category) . '">' . htmlspecialchars($category, ENT_QUOTES, 'UTF-8') . '</a></br>';
 		}
@@ -249,6 +260,8 @@ function generate_category_pages_html($pages, $fileBasePath, $networkBasePath)
 			display_generation_error($e);
 		}
 	}
+
+	return $writtenFiles;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -295,11 +308,16 @@ function validate_unique_page_output_paths($pages, $fileBasePath = NULL)
 
 /*
 Generate sitemap.xml from generated HTML files.
+@param $excludedFiles  Relative paths of outdated generated files.
 */
-function generate_sitemap_xml($fileBasePath, $networkBasePath, $rootUrl, $pages = [])
+function generate_sitemap_xml($fileBasePath, $networkBasePath, $rootUrl, $pages = [], $excludedFiles = [])
 {
 	$urls = [];
 	gather_html_file_in_directory($urls, $rootUrl . $networkBasePath, $fileBasePath, '');
+	$urls = array_diff($urls, array_map(function($path) use ($rootUrl, $networkBasePath)
+	{
+		return $rootUrl . $networkBasePath . '/' . $path;
+	}, $excludedFiles));
 	foreach ($pages as $page)
 	{
 		if (is_file($page->getOutputFilePath()))
@@ -331,13 +349,19 @@ function generate_sitemap_xml($fileBasePath, $networkBasePath, $rootUrl, $pages 
 
 /*
 Generate all standard Documint site outputs.
+@param $clean  Delete generated files that are no longer part of the site.
 */
-function generate_site_html($pages, $fileBasePath, $networkBasePath, $rootUrl)
+function generate_site_html($pages, $fileBasePath, $networkBasePath, $rootUrl, $clean = false)
 {
 	validate_unique_page_output_paths($pages, $fileBasePath);
-	build_html_from_markdown($pages);
-	generate_page_list_html($pages, $fileBasePath, $networkBasePath);
-	generate_category_pages_html($pages, $fileBasePath, $networkBasePath);
-	echo render_parse_warnings();
-	generate_sitemap_xml($fileBasePath, $networkBasePath, $rootUrl, $pages);
+	$previousFiles = load_generated_files_record($fileBasePath);
+	$writtenFiles = build_html_from_markdown($pages);
+	$writtenFiles += generate_page_list_html($pages, $fileBasePath, $networkBasePath);
+	$writtenFiles += generate_category_pages_html($pages, $fileBasePath, $networkBasePath);
+
+	$outdatedFiles = find_outdated_generated_files($previousFiles, $pages, $fileBasePath);
+	$outdatedFiles = process_outdated_generated_files($outdatedFiles, $fileBasePath, $clean);
+	display_parse_warnings();
+	generate_sitemap_xml($fileBasePath, $networkBasePath, $rootUrl, $pages, $outdatedFiles);
+	save_generated_files_record($fileBasePath, $previousFiles, $writtenFiles);
 }

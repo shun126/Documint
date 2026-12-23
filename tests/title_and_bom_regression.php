@@ -7,6 +7,7 @@ require_once __DIR__ . '/../_documint/filesystem.php';
 require_once __DIR__ . '/../_documint/category.php';
 require_once __DIR__ . '/../_documint/markdown.php';
 require_once __DIR__ . '/../_documint/renderer.php';
+require_once __DIR__ . '/../_documint/generated_files.php';
 require_once __DIR__ . '/../_documint/generator.php';
 require_once __DIR__ . '/../_documint/web.php';
 

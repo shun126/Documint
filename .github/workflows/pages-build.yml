@@ -49,6 +49,7 @@ jobs:
             --id=admin \
             --password=password \
             --mode=readme-index \
+            --strict \
             --root-url=http://localhost \
             >"${response_file}" 2>&1; then
             cat "${response_file}"
