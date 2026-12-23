@@ -88,6 +88,8 @@ Documint --> HtmlPage
 @enduml
 ```
 
+The viewer's browser sends the diagram source to a PlantUML server. Set `DOCUMINT_PLANTUML_SERVER_URL` in `_documint/config.php` to use your own server, or set it to an empty string to show the source without sending it.
+
 ## Code
 
 ```php

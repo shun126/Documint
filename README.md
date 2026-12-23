@@ -215,6 +215,24 @@ class Example
 
 It also supports PlantUML blocks that start with `@startuml` and end with `@enduml`.
 
+#### PlantUML Server
+
+PlantUML diagrams are rendered by an external server. When someone opens a page, their browser sends the diagram source to that server as part of the image URL. By default, this is the public server at `https://www.plantuml.com/plantuml`.
+
+For confidential diagrams, set `DOCUMINT_PLANTUML_SERVER_URL` in `_documint/config.php`, then generate the pages again:
+
+```php
+// Use your own server. Specify the part of the URL before '/svg/'.
+define('DOCUMINT_PLANTUML_SERVER_URL', 'https://plantuml.example.com');
+```
+
+```php
+// Send nothing and show the diagram source instead.
+define('DOCUMINT_PLANTUML_SERVER_URL', '');
+```
+
+The server must be reachable from the viewer's browser, so `localhost` works only on your own computer. Use an HTTPS server when the pages are published over HTTPS.
+
 ## Acknowledgements
 
 Documint uses [Parsedown](https://github.com/erusev/parsedown) as its PHP Markdown parser.
