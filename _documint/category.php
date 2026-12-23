@@ -39,6 +39,18 @@ function get_category_page_file_path($fileBasePath, $category)
 }
 
 /*
+Escape a category name so that Markdown displays it exactly as written.
+A name such as "C#" would otherwise lose its last character in a heading.
+*/
+function escape_category_markdown($category)
+{
+	return preg_replace_callback('/[&<>\[\]\\\\`*_~#"\']/', function($match)
+	{
+		return '&#' . ord($match[0]) . ';';
+	}, $category);
+}
+
+/*
 Generate category links as Markdown.
 */
 function build_category_links_markdown($categories, $sourcePath)
@@ -60,7 +72,7 @@ function build_category_links_markdown($categories, $sourcePath)
 			$debug .= ' linkPath="' . htmlspecialchars($linkPath, ENT_QUOTES, 'UTF-8') . '"';
 			$debug .= " -->\n";
 		}
-		$links[] = '[' . $category . '](' . $linkPath . ')';
+		$links[] = '[' . escape_category_markdown($category) . '](' . $linkPath . ')';
 	}
 
 	return $debug . implode(', ', $links) . "\n\n";
@@ -142,12 +154,12 @@ function build_category_list_markdown($pages, $filter, $heading_level = 2, $outp
 	{
 		foreach ($filters as $category)
 		{
-			$body .= $heading_marker . ' ' . $category . "\n\n";
+			$body .= $heading_marker . ' ' . escape_category_markdown($category) . "\n\n";
 			if (array_key_exists($category, $categories))
 			{
 				foreach ($categories[$category] as $page)
 				{
-					$linkPath = $outputPath !== NULL ? build_relative_link_path($outputPath, $page->getOutputFilePath()) : $page->getNetworkPath();
+					$linkPath = $outputPath !== NULL ? encode_url_path(build_relative_link_path($outputPath, $page->getOutputFilePath())) : $page->getNetworkPath();
 					$body .= "* [" . escape_title_markdown($page->getTitle()) . "](" . $linkPath . ")\n";
 				}
 			}
@@ -159,10 +171,10 @@ function build_category_list_markdown($pages, $filter, $heading_level = 2, $outp
 
 	foreach ($categories as $category => $category_pages)
 	{
-		$body .= $heading_marker . ' ' . $category . "\n\n";
+		$body .= $heading_marker . ' ' . escape_category_markdown($category) . "\n\n";
 		foreach ($category_pages as $page)
 		{
-			$linkPath = $outputPath !== NULL ? build_relative_link_path($outputPath, $page->getOutputFilePath()) : $page->getNetworkPath();
+			$linkPath = $outputPath !== NULL ? encode_url_path(build_relative_link_path($outputPath, $page->getOutputFilePath())) : $page->getNetworkPath();
 			$body .= "* [" . escape_title_markdown($page->getTitle()) . "](" . $linkPath . ")\n";
 		}
 		$body .= "\n";
