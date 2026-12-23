@@ -99,6 +99,11 @@ Run the selected generation mode.
 */
 function run_generation_mode($mode)
 {
+	// Load the settings even if authentication did not, and reject an invalid
+	// PlantUML server before any page is written.
+	load_documint_config();
+	get_plantuml_server_url();
+
 	$context = build_execution_context();
 	$fileBasePath = $context['file_base_path'];
 	$networkBasePath = $context['network_base_path'];

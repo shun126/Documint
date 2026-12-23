@@ -242,7 +242,45 @@ function encode64($c)
 
 ////////////////////////////////////////////////////////////////////////////////
 /**
- * Encode a PlantUML block.
+ * Get the PlantUML server URL without a trailing slash.
+ * Keep the default here: constants.php is loaded before config.php, so defining
+ * it there would make PHP ignore the value from config.php.
+ * @return string Server URL, or an empty string when external rendering is disabled.
+ */
+function get_plantuml_server_url()
+{
+	if (!defined('DOCUMINT_PLANTUML_SERVER_URL'))
+	{
+		return 'https://www.plantuml.com/plantuml';
+	}
+
+	$url = rtrim((string)DOCUMINT_PLANTUML_SERVER_URL, '/');
+	if ($url !== '' && !preg_match('/^https?:\/\/[^\/\s?#]+[^\s?#]*$/iD', $url))
+	{
+		throw new RuntimeException("DOCUMINT_PLANTUML_SERVER_URL must be empty or start with http:// or https://, without a query or fragment. '" . $url . "'");
+	}
+
+	return $url;
+}
+
+/**
+ * Render PlantUML source as an image, or as source code when no server is used.
+ * The viewer's browser requests the image, and its URL contains the diagram source.
+ */
+function render_plantuml($code)
+{
+	$serverUrl = get_plantuml_server_url();
+	if ($serverUrl === '')
+	{
+		return '<pre><code class="language-plantuml">' . htmlspecialchars($code, ENT_QUOTES, 'UTF-8') . '</code></pre>' . PHP_EOL;
+	}
+
+	$imageUrl = $serverUrl . '/svg/' . encodep($code);
+	return '<img src="' . htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8') . '" alt="PlantUML diagram">' . PHP_EOL;
+}
+
+/**
+ * Render a PlantUML block.
  */
 function plantuml($file, $endtag, &$lineNumber)
 {
@@ -258,10 +296,7 @@ function plantuml($file, $endtag, &$lineNumber)
 		$code .= $line;
 	}
 
-	$encode = encodep($code);
-	return '<img src="http://www.plantuml.com/plantuml/svg/' . $encode . '" alt="PlantUML diagram">' . PHP_EOL;
-	// echo "<img src='http://www.plantuml.com/plantuml/svg/{$encode}'>";
-	// echo file_get_contents("http://www.plantuml.com/plantuml/svg/{$encode}");
+	return render_plantuml($code);
 }
 
 /**
@@ -564,8 +599,9 @@ function parse_md($path, $pages, $outputPath = NULL)
 					// plantuml
 					else if ($extension === 'pu')
 					{
-						$encode = encodep($inner_contents);
-						$body .= '![uml](http://www.plantuml.com/plantuml/svg/' . $encode . ')' . PHP_EOL;
+						$head .= markdown_to_html($body, $path, $outputPath, $pages);
+						$head .= render_plantuml($inner_contents);
+						$body = '';
 					}
 					// markdown
 					else
