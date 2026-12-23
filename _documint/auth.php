@@ -39,7 +39,7 @@ function load_documint_config()
 	$configPath = get_documint_config_path();
 	if (!is_file($configPath))
 	{
-		throw new RuntimeException("Documint configuration file is missing. Create '_documint/config.php'.");
+		throw new RuntimeException("Documint configuration file is missing. Copy '_documint/config.sample.php' to '_documint/config.php' and set the generation ID and password.");
 	}
 
 	require_once $configPath;
@@ -162,9 +162,16 @@ function require_cli_generation_authentication()
 
 /*
 Require valid generation credentials before running from the web form.
+The published default password is never accepted here. The command line still
+accepts it so that CI can build with an unmodified copy of config.sample.php.
 */
 function require_web_generation_authentication()
 {
+	if (is_documint_default_password_configured())
+	{
+		throw new RuntimeException('Web generation is disabled while the default password is in use. Change DOCUMINT_AUTH_PASSWORD in _documint/config.php.');
+	}
+
 	if (is_web_generation_authenticated())
 	{
 		require_web_generation_csrf_token();

@@ -46,19 +46,26 @@ Documint will generate `.html` files beside your Markdown files, plus:
 - `_page_list/category-*.html`
 - `sitemap.xml`
 
-Before generating pages, create `_documint/config.php` and set the generation ID and password:
+Before generating pages, copy `_documint/config.sample.php` to `_documint/config.php`:
+
+```bash
+cp _documint/config.sample.php _documint/config.php
+```
+
+Then change the generation ID and password in `_documint/config.php`:
 
 ```php
-<?php
 define('DOCUMINT_AUTH_ID', 'admin');
-define('DOCUMINT_AUTH_PASSWORD', 'password');
+define('DOCUMINT_AUTH_PASSWORD', 'your-password');
 ```
+
+Browser generation is disabled until you change the default password. Git ignores `config.php`, and release packages contain only `config.sample.php`, so upgrading does not overwrite your settings. Do not include `config.php` in files published to a host that does not run PHP, such as GitHub Pages, because its contents would be readable.
 
 When running from CI or another command-line environment, pass `--id`, `--password`, and `--mode` to authenticate and choose the generation mode:
 
 ```bash
-php _documint/index.php --id=admin --password=password --mode=site
-php _documint/index.php --id=admin --password=password --mode=readme-index
+php _documint/index.php --id=admin --password=your-password --mode=site
+php _documint/index.php --id=admin --password=your-password --mode=readme-index
 ```
 
 After a successful browser generation, authentication remains valid for one hour from login, so you do not need to re-enter the ID and password for each generation. On a shared computer, use the **Log out** button when you finish. CLI runs do not use this session and still require credentials each time.
@@ -68,7 +75,7 @@ Use `--mode=site` to generate each Markdown file as a same-named HTML file. Use 
 CLI runs exit with status `0` on success. If any generation error occurs, the error is written to standard error and the process exits with status `1` after completing any recoverable generation work.
 
 ```bash
-php _documint/index.php --id=admin --password=password --mode=site --root-url=https://example.com --base-path=docs
+php _documint/index.php --id=admin --password=your-password --mode=site --root-url=https://example.com --base-path=docs
 ```
 
 See the tutorial in [docs/README.md](docs/README.md).
