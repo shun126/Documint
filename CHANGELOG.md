@@ -6,9 +6,12 @@
 - Disabled browser generation while the default password is in use. Command-line generation is unchanged.
 - Added the optional `DOCUMINT_PLANTUML_SERVER_URL` setting to choose the PlantUML server or to stop sending diagrams to an external server.
 - Changed the default PlantUML server URL from HTTP to HTTPS.
+- Fixed `{{{ filename }}}` so that `.pu` files are rendered as PlantUML, and `.html` and `.htm` files are included as HTML fragments. They were processed as Markdown before.
+- Added a workflow that runs the regression tests for pull requests and pushes to `main`.
 
 Upgrade notes:
 
+- Markdown inside included `.html` and `.htm` files is no longer converted. For fragments written in Markdown, use another extension, such as `.txt`.
 - Release package: extract the new files over the old ones. Your existing `config.php` is kept.
 - Git checkout: back up `_documint/config.php` before pulling, because the update removes the tracked file, then restore it. If you never edited it, copy `config.sample.php` to `config.php` and change the password.
 

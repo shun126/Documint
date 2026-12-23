@@ -576,8 +576,6 @@ function parse_md($path, $pages, $outputPath = NULL)
 
                 // Parse the file extension.
 				$extension = pathinfo($filename, PATHINFO_EXTENSION);
-				if (is_string($extension))
-					$extension = "";
 
                 // Resolve the included file path.
 				$directory = pathinfo($path, PATHINFO_DIRNAME) . DIRECTORY_SEPARATOR;

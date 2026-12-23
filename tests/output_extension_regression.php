@@ -60,7 +60,7 @@ try
 	make_file($testRoot . '/admin.php', "<?php echo 'private';\n");
 	$fences = "````text\n```php\n{{output_extension phtml}}\n````\n~~~text\n{{output_extension php}}\n~~~\n";
 	make_file($testRoot . '/docs/fences.md', $fences);
-	$rawHtml = "{{html}}\\n<script>\\nconst example = `\\n{{output_extension php}}\\n`;\\n</script>\\n{{/html}}\\n# Raw HTML\\n";
+	$rawHtml = "{{html}}\n<script>\nconst example = `\n{{output_extension php}}\n`;\n</script>\n{{/html}}\n# Raw HTML\n";
 	make_file($testRoot . '/docs/raw-html.md', $rawHtml);
 	make_file($testRoot . '/docs/unsafe.md', "{{output_extension md}}\n# Unsafe\n");
 
