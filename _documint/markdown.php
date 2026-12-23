@@ -421,6 +421,25 @@ function mask_inline_code($text)
 }
 
 /**
+ * Find the file name in an include tag.
+ * Two braces with a plain ASCII name are also accepted, as in earlier versions.
+ * @return string|null File name, or NULL when the text has no include tag.
+ */
+function find_included_filename($text)
+{
+	if (preg_match('/\{\{\{\s+([^{}]+?)\s+\}\}\}/u', $text, $match))
+	{
+		return $match[1];
+	}
+	if (preg_match('/\{\{\s([0-9a-zA-Z.\/]+)\s\}\}/', $text, $match))
+	{
+		return $match[1];
+	}
+
+	return NULL;
+}
+
+/**
  * Parse Markdown and return HTML.
  */
 function update_markdown_fence($line, &$fence)
@@ -505,7 +524,7 @@ function parse_md($path, $pages, $outputPath = NULL)
 		{
 			foreach ($pages as $page)
 			{
-				$body .= "* [" . $page->getTitle() . "](" . $page->getNetworkPath() . ")\n";
+				$body .= "* [" . escape_title_markdown($page->getTitle()) . "](" . $page->getNetworkPath() . ")\n";
 			}
 			$body .= "\n";
 			unset($page);
@@ -568,12 +587,9 @@ function parse_md($path, $pages, $outputPath = NULL)
             Other files are included as Markdown.
 			*/
 			$include_search_token = mask_inline_code($token);
-			if (preg_match('{{{\s[0-9a-zA-Z./]+\s}}}', $include_search_token, $match))
+			$filename = find_included_filename($include_search_token);
+			if ($filename !== NULL)
 			{
-                // Remove the outer braces.
-				$length = strlen($match[0]) - 4;
-				$filename = trim(substr($match[0], 2, $length));
-
                 // Parse the file extension.
 				$extension = pathinfo($filename, PATHINFO_EXTENSION);
 
@@ -586,6 +602,7 @@ function parse_md($path, $pages, $outputPath = NULL)
 					$inner_contents = @file_get_contents($contents_path);
 					if ($inner_contents === false)
 						throw new RuntimeException("Included file cannot be opened. '" . $contents_path . "'");
+					$inner_contents = strip_utf8_bom($inner_contents);
 
 					// html
 					if ($extension === 'html' || $extension === 'htm')

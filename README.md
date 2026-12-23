@@ -180,6 +180,8 @@ Use triple braces to include another file:
 - `.html` and `.htm` files are included as HTML fragments.
 - Other files are included as Markdown.
 
+File names may contain spaces, hyphens, underscores, and non-ASCII characters, but not braces. Generation reports an error when the file does not exist.
+
 ### Raw HTML Blocks
 
 Use `{{html}} ... {{/html}}` when you want to write raw HTML directly in a Markdown page.
