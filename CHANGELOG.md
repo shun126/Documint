@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Renamed `_documint/config.php` to `_documint/config.sample.php` so that upgrades no longer overwrite the generation ID and password.
+- Disabled browser generation while the default password is in use. Command-line generation is unchanged.
+
+Upgrade notes:
+
+- Release package: extract the new files over the old ones. Your existing `config.php` is kept.
+- Git checkout: back up `_documint/config.php` before pulling, because the update removes the tracked file, then restore it. If you never edited it, copy `config.sample.php` to `config.php` and change the password.
+
 ## 0.1.1 - 2026-09-28
 
 - Added per-page `{{output_extension ...}}` metadata for generating files such as `.php`.

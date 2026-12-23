@@ -38,7 +38,7 @@ jobs:
           rm -rf "${staging_dir}" "${archive}"
           mkdir -p "${staging_dir}/_documint/parsedown"
 
-          rsync -a --exclude='/parsedown/' _documint/ "${staging_dir}/_documint/"
+          rsync -a --exclude='/parsedown/' --exclude='/config.php' _documint/ "${staging_dir}/_documint/"
           cp _documint/parsedown/Parsedown.php "${staging_dir}/_documint/parsedown/"
           cp _documint/parsedown/LICENSE.txt "${staging_dir}/_documint/parsedown/"
           cp _documint/parsedown/readme.md "${staging_dir}/_documint/parsedown/"
@@ -50,6 +50,7 @@ jobs:
 
           test "$(unzip -Z1 "${archive}" | grep -E '^_documint/parsedown/[^/]+$' | sort | tr '\n' ' ')" = \
             "_documint/parsedown/LICENSE.txt _documint/parsedown/Parsedown.php _documint/parsedown/readme.md "
+          test "$(unzip -Z1 "${archive}" | grep -E '^_documint/config[^/]*$')" = "_documint/config.sample.php"
 
       - name: Upload release package
         uses: actions/upload-artifact@v4

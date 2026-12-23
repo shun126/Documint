@@ -55,7 +55,7 @@ function render_generation_form($selectedMode = 'site')
 		if (function_exists('is_documint_default_password_configured') && is_documint_default_password_configured())
 		{
 			echo '<div class="alert alert-warning mt-2 mb-0" role="alert">';
-			echo 'The generation password is still set to its default value. Change DOCUMINT_AUTH_PASSWORD in _documint/config.php.';
+			echo 'Web generation is disabled while the default password is in use. Change DOCUMINT_AUTH_PASSWORD in _documint/config.php.';
 			echo '</div>';
 		}
 		echo '</div>';

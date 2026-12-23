@@ -3,5 +3,6 @@ sitemap.xml
 test/
 _page_list/
 _site/
+_documint/config.php
 
 !**/template.html
