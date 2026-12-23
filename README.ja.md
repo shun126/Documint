@@ -206,6 +206,24 @@ class Example
 
 また、`@startuml` で始まり `@enduml` で終わる PlantUML ブロックもサポートします。
 
+#### PlantUML サーバー
+
+PlantUML の図は外部のサーバーで描画されます。ページを開くと、閲覧者のブラウザーが図のソースを画像 URL の一部としてサーバーへ送信します。初期設定の送信先は、公開サーバーの `https://www.plantuml.com/plantuml` です。
+
+社外に出せない図を扱う場合は、`_documint/config.php` で `DOCUMINT_PLANTUML_SERVER_URL` を設定し、ページを生成し直してください。
+
+```php
+// 自前のサーバーを使用する。URL の '/svg/' より前の部分を指定する。
+define('DOCUMINT_PLANTUML_SERVER_URL', 'https://plantuml.example.com');
+```
+
+```php
+// 外部へ送信せず、図のソースをそのまま表示する。
+define('DOCUMINT_PLANTUML_SERVER_URL', '');
+```
+
+サーバーには閲覧者のブラウザーから接続できる必要があるため、`localhost` を指定すると自分の PC でしか表示されません。ページを HTTPS で公開する場合は、HTTPS のサーバーを指定してください。
+
 ## 謝辞
 
 Documint は PHP Markdown パーサーとして [Parsedown](https://github.com/erusev/parsedown) を使用しています。

@@ -4,6 +4,8 @@
 
 - Renamed `_documint/config.php` to `_documint/config.sample.php` so that upgrades no longer overwrite the generation ID and password.
 - Disabled browser generation while the default password is in use. Command-line generation is unchanged.
+- Added the optional `DOCUMINT_PLANTUML_SERVER_URL` setting to choose the PlantUML server or to stop sending diagrams to an external server.
+- Changed the default PlantUML server URL from HTTP to HTTPS.
 
 Upgrade notes:
 
