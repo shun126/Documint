@@ -92,6 +92,12 @@ try
 	$reportedErrors = [];
 	file_put_contents($testRoot . '/page.md', "Write `{{{ my-part.txt }}}` to include a file.\n");
 	expect_contains('<code>{{{ my-part.txt }}}</code>', parse_md($testRoot . '/page.md', []), 'an include tag in inline code is not processed');
+
+	// Two braces are plain text, even when a file with that name exists.
+	file_put_contents($testRoot . '/page.md', "Hello {{ user.name }} world\n\n{{ part.md }}\n");
+	$html = parse_md($testRoot . '/page.md', []);
+	expect_contains('<p>Hello {{ user.name }} world</p>', $html, 'two braces are displayed as text');
+	expect_contains('<p>{{ part.md }}</p>', $html, 'two braces do not include a file');
 	if ($reportedErrors !== [])
 		throw new RuntimeException('Unexpected include error: ' . implode(' / ', $reportedErrors));
 

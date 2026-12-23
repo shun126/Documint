@@ -35,6 +35,14 @@ function build_relative_link_path($fromFilePath, $toFilePath)
 	return implode('/', $relativeParts);
 }
 
+/*
+Encode a file path for use in a URL. Slashes are kept.
+*/
+function encode_url_path($path)
+{
+	return implode('/', array_map('rawurlencode', explode('/', str_replace(DIRECTORY_SEPARATOR, '/', $path))));
+}
+
 function is_external_link($href)
 {
 	return preg_match('/^[a-z][a-z0-9+.-]*:/i', $href) === 1 || strpos($href, '//') === 0 || strpos($href, '#') === 0;

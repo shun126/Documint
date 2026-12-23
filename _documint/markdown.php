@@ -105,7 +105,7 @@ function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages =
 		$sourceUrlPath = normalize_file_path(rawurldecode($url['path']));
 		foreach ($pages as $page)
 		{
-			$pageNetworkPath = parse_url($page->getNetworkPath(), PHP_URL_PATH);
+			$pageNetworkPath = rawurldecode(parse_url($page->getNetworkPath(), PHP_URL_PATH));
 			$relativeSourcePath = $page->getSourceRelativePath();
 			$networkSourcePath = dirname($pageNetworkPath) . '/' . basename($page->getFilePath());
 			if (($relativeSourcePath !== NULL && normalize_file_path($relativeSourcePath) === $sourceUrlPath) ||
@@ -150,7 +150,7 @@ function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages =
 	{
 		register_broken_link_warning($sourcePath, $href, is_file($targetMarkdownPath));
 	}
-	$linkPath = implode('/', array_map('rawurlencode', explode('/', build_relative_link_path($outputPath, $targetHtmlPath))));
+	$linkPath = encode_url_path(build_relative_link_path($outputPath, $targetHtmlPath));
 
 	if (array_key_exists('query', $url))
 		$linkPath .= '?' . $url['query'];
@@ -505,17 +505,12 @@ function mask_inline_code($text)
 }
 
 /**
- * Find the file name in an include tag.
- * Two braces with a plain ASCII name are also accepted, as in earlier versions.
+ * Find the file name in an include tag. Text in two braces is not a tag.
  * @return string|null File name, or NULL when the text has no include tag.
  */
 function find_included_filename($text)
 {
 	if (preg_match('/\{\{\{\s+([^{}]+?)\s+\}\}\}/u', $text, $match))
-	{
-		return $match[1];
-	}
-	if (preg_match('/\{\{\s([0-9a-zA-Z.\/]+)\s\}\}/', $text, $match))
 	{
 		return $match[1];
 	}
