@@ -100,6 +100,7 @@ function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages =
 
 	if (strpos($url['path'], '/') === 0)
 	{
+		$isPageFound = false;
 		$outputFileName = $path['filename'] . '.html';
 		$sourceUrlPath = normalize_file_path(rawurldecode($url['path']));
 		foreach ($pages as $page)
@@ -111,8 +112,13 @@ function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages =
 				normalize_file_path($networkSourcePath) === $sourceUrlPath)
 			{
 				$outputFileName = rawurlencode(basename($pageNetworkPath));
+				$isPageFound = true;
 				break;
 			}
+		}
+		if (!$isPageFound && !empty($pages))
+		{
+			register_broken_link_warning($sourcePath, $href, false);
 		}
 		if ($outputFileName === $path['filename'] . '.html' && $path['basename'] === 'README.md' && pages_use_readme_index($pages))
 		{
@@ -130,13 +136,19 @@ function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages =
 	$targetMarkdownPath = normalize_file_path($sourceDirectory . DIRECTORY_SEPARATOR . rawurldecode($url['path']));
 	$targetPathInfo = pathinfo($targetMarkdownPath);
 	$targetHtmlPath = $targetPathInfo['dirname'] . DIRECTORY_SEPARATOR . $targetPathInfo['filename'] . '.html';
+	$isPageFound = false;
 	foreach ($pages as $page)
 	{
 		if (normalize_file_path($page->getFilePath()) === $targetMarkdownPath)
 		{
 			$targetHtmlPath = $page->getOutputFilePath();
+			$isPageFound = true;
 			break;
 		}
+	}
+	if (!$isPageFound && !empty($pages))
+	{
+		register_broken_link_warning($sourcePath, $href, is_file($targetMarkdownPath));
 	}
 	$linkPath = implode('/', array_map('rawurlencode', explode('/', build_relative_link_path($outputPath, $targetHtmlPath))));
 
@@ -333,7 +345,50 @@ function markdown_to_html($source, $sourcePath = NULL, $outputPath = NULL, $page
 $parseWarnings = [];
 
 /**
- * Register a parse warning.
+ * Register a warning for every line that links to a page that is not generated.
+ */
+function register_broken_link_warning($sourcePath, $href, $targetExists)
+{
+	// A sidebar is parsed once per page, so look up each link only once.
+	static $registeredLinks = [];
+	$key = $sourcePath . "\0" . $href;
+	if (isset($registeredLinks[$key]))
+		return;
+	$registeredLinks[$key] = true;
+
+	$message = ($targetExists ? "Linked Markdown file is not generated as a page. '" : "Linked Markdown file not found. '") . $href . "'";
+	foreach (find_link_line_numbers($sourcePath, $href) as $lineNumber)
+		register_parse_warning($sourcePath, $lineNumber, $message);
+}
+
+/**
+ * Find the lines that contain a Markdown link. Parsedown does not report positions.
+ * @return array Line numbers, or [0] when the link comes from an included file.
+ */
+function find_link_line_numbers($sourcePath, $href)
+{
+	$pattern = '/\](?:\(|:)\s*<?' . preg_quote($href, '/') . '(?=[\s)>]|$)/';
+	$lineNumbers = [];
+	$lineNumber = 0;
+	$fence = NULL;
+
+	$markdown = open_input_file($sourcePath, 'Markdown file');
+	while (($line = fgets($markdown)) !== false)
+	{
+		$lineNumber += 1;
+		$isInFence = $fence !== NULL;
+		if (update_markdown_fence($line, $fence) || $isInFence)
+			continue;
+		if (preg_match($pattern, mask_inline_code(rtrim($line, "\r\n"))))
+			$lineNumbers[] = $lineNumber;
+	}
+	fclose($markdown);
+
+	return $lineNumbers !== [] ? $lineNumbers : [0];
+}
+
+/**
+ * Register a parse warning. Use line number 0 when the line is unknown.
  */
 function register_parse_warning($path, $lineNumber, $message)
 {
@@ -348,6 +403,35 @@ function register_parse_warning($path, $lineNumber, $message)
 		'line' => $lineNumber,
 		'message' => $message,
 	];
+}
+
+/**
+ * Return true when the current run registered a warning.
+ */
+function parse_warning_occurred()
+{
+	global $parseWarnings;
+	return count($parseWarnings) > 0;
+}
+
+/**
+ * Write parse warnings to standard error, or display them in the browser.
+ */
+function display_parse_warnings()
+{
+	global $parseWarnings;
+
+	if (PHP_SAPI !== 'cli')
+	{
+		echo render_parse_warnings();
+		return;
+	}
+
+	foreach ($parseWarnings as $warning)
+	{
+		$line = $warning['line'] > 0 ? ':' . $warning['line'] : '';
+		fwrite(STDERR, 'WARNING: ' . $warning['path'] . $line . ' ' . $warning['message'] . PHP_EOL);
+	}
 }
 
 /**
@@ -367,7 +451,7 @@ function render_parse_warnings()
 	{
 		$html .= '<li>';
 		$html .= htmlspecialchars($warning['path'], ENT_QUOTES, 'UTF-8');
-		$html .= ':' . $warning['line'] . ' ';
+		$html .= ($warning['line'] > 0 ? ':' . $warning['line'] : '') . ' ';
 		$html .= htmlspecialchars($warning['message'], ENT_QUOTES, 'UTF-8');
 		$html .= '</li>';
 	}
