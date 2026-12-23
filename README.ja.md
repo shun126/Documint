@@ -39,19 +39,26 @@ Documint は Markdown ファイルと同じ場所に `.html` ファイルを生�
 - `_page_list/category-*.html`
 - `sitemap.xml`
 
-ページを生成する前に `_documint/config.php` を作成し、生成用の ID とパスワードを設定します。
+ページを生成する前に、`_documint/config.sample.php` を `_documint/config.php` にコピーします。
+
+```bash
+cp _documint/config.sample.php _documint/config.php
+```
+
+次に、`_documint/config.php` の生成用 ID とパスワードを変更します。
 
 ```php
-<?php
 define('DOCUMINT_AUTH_ID', 'admin');
-define('DOCUMINT_AUTH_PASSWORD', 'password');
+define('DOCUMINT_AUTH_PASSWORD', 'your-password');
 ```
+
+初期パスワードを変更するまで、ブラウザーからは生成できません。`config.php` は Git の管理対象外で、リリースパッケージには `config.sample.php` だけが含まれるため、更新しても設定は上書きされません。GitHub Pages のように PHP を実行しない環境では内容がそのまま読めてしまうため、公開するファイルに `config.php` を含めないでください。
 
 CI などのコマンドライン環境から実行する場合は、`--id`、`--password`、`--mode` を渡して認証し、生成モードを選択します。
 
 ```bash
-php _documint/index.php --id=admin --password=password --mode=site
-php _documint/index.php --id=admin --password=password --mode=readme-index
+php _documint/index.php --id=admin --password=your-password --mode=site
+php _documint/index.php --id=admin --password=your-password --mode=readme-index
 ```
 
 ブラウザーから正しいIDとパスワードで生成すると、認証状態はログイン時点から1時間維持されます。その間は生成のたびにIDとパスワードを再入力する必要はありません。共有端末では、作業後に画面の「ログアウト」を押してください。CLI実行ではセッションを使用せず、従来どおり実行ごとに認証情報が必要です。
@@ -61,7 +68,7 @@ php _documint/index.php --id=admin --password=password --mode=readme-index
 CLI 実行は成功すると終了ステータス `0` を返します。生成エラーが発生した場合は、復旧可能な生成処理を完了した後、エラーを標準エラー出力へ書き込み、終了ステータス `1` で終了します。
 
 ```bash
-php _documint/index.php --id=admin --password=password --mode=site --root-url=https://example.com --base-path=docs
+php _documint/index.php --id=admin --password=your-password --mode=site --root-url=https://example.com --base-path=docs
 ```
 
 チュートリアルは [docs/README.md](docs/README.md) を参照してください。
