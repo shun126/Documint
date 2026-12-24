@@ -1,15 +1,18 @@
 'use strict';
 
 const assert = require('assert');
-const { createField, createIndex, createSnippet, search, splitMatches } = require('../_documint/search.js');
+const { createField, createIndex, createResultUrl, createSnippet, findSection, search, splitMatches } = require('../_documint/search.js');
+
+/* Create a page from [ID, heading, text] sections. */
+const createPage = (url, title, categories, sections) => ({ url, title, categories, sections: sections.map(([id, heading, text]) => ({ id, heading, text })) });
 
 const index = createIndex({
-	version: 1,
+	version: 2,
 	pages: [
-		{ url: 'body.html', title: 'Other', headings: [], categories: [], text: 'Install install install install install install. 開発環境の構築' },
-		{ url: 'heading.html', title: 'Manual', headings: ['How to install'], categories: [], text: '' },
-		{ url: 'title.html', title: 'Install Guide', headings: [], categories: ['C#'], text: 'サーバーの設定' },
-		{ url: 'exact.html', title: 'Install', headings: ['ＧＰＵ'], categories: ['Guide'], text: '' }
+		createPage('body.html', 'Other', [], [['', '', 'Install install install'], ['more', '', 'install install install. 開発環境の構築']]),
+		createPage('heading.html', 'Manual', [], [['how-to-install', 'How to install', '']]),
+		createPage('title.html', 'Install Guide', ['C#'], [['', '', 'サーバーの設定']]),
+		createPage('exact.html', 'Install', ['Guide'], [['gpu', 'ＧＰＵ', '']])
 	]
 });
 const find = (query) => search(index, query).results.map((result) => result.page.url);
@@ -27,6 +30,35 @@ assert.deepStrictEqual(find('ＩＮＳＴＡＬＬ　ｻｰﾊﾞｰ'), ['title.
 assert.deepStrictEqual(find('c#'), ['title.html']);
 // Regular expression characters are ordinary text.
 assert.deepStrictEqual(find('.*'), []);
+
+// The text of all sections counts up to five times.
+assert.strictEqual(search(index, 'install').results.pop().score, 5);
+
+// A result opens the section that matches best.
+const [page] = createIndex({
+	version: 2,
+	pages: [createPage('setup.html', 'Setup', ['Guide'], [
+		['', '', 'Install the server first.'],
+		['server-settings', 'Server settings', 'Set the port number.'],
+		['port', 'Port', 'The number is 8080.'],
+		['c--設定', 'C# & 設定', '設定ファイルのポート番号']
+	])]
+});
+const open = (query) => createResultUrl(page, findSection(page, search([page], query).words));
+assert.strictEqual(open('8080'), 'setup.html#port');
+// The text before the first heading is the top of the page.
+assert.strictEqual(open('install'), 'setup.html');
+// A heading is better than body text, and more words are better than a heading.
+assert.strictEqual(open('server'), 'setup.html#server-settings');
+assert.strictEqual(open('port'), 'setup.html#port');
+assert.strictEqual(open('server first'), 'setup.html');
+assert.strictEqual(open('set number'), 'setup.html#server-settings');
+// Words in the title or only in a category do not choose a section.
+assert.strictEqual(open('setup'), 'setup.html');
+assert.strictEqual(open('setup 8080'), 'setup.html#port');
+assert.strictEqual(open('guide'), 'setup.html');
+// IDs are encoded.
+assert.strictEqual(open('設定'), 'setup.html#c--%E8%A8%AD%E5%AE%9A');
 
 // Overlapping and adjacent matches are joined, and the text is unchanged.
 const parts = splitMatches(createField('abcabc x ABC'), ['abc', 'bca']);

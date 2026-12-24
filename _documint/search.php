@@ -59,6 +59,50 @@ function convert_html_to_search_text($html)
 }
 
 /*
+Divide a page into sections at its headings, so that a search result can open the right place.
+@param $title  Page title. A heading with the same text is not repeated in the index.
+@return array List of ['id' => string, 'heading' => string, 'text' => string].
+              An empty ID means the top of the page.
+*/
+function build_search_sections($bodyHtml, $title)
+{
+	preg_match_all('/<h([1-6])\b[^>]*>(.*?)<\/h\1\s*>/is', $bodyHtml, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+
+	$sections = [];
+	$id = '';
+	$heading = '';
+	$start = 0;
+	foreach ($matches as $match)
+	{
+		$text = convert_html_to_search_text(substr($bodyHtml, $start, $match[0][1] - $start));
+		if ($heading !== '' || $text !== '')
+		{
+			$sections[] = ['id' => $id, 'heading' => $heading, 'text' => $text];
+		}
+		// A page that starts with a heading opens at the top. A heading in raw HTML can
+		// have no ID, and then the place before it is the nearest one.
+		$ids = $start === 0 && $text === '' ? [''] : find_raw_html_ids($match[0][0], true);
+		if ($ids !== [])
+		{
+			$id = $ids[0];
+		}
+		$heading = convert_html_to_search_text($match[2][0]);
+		if ($heading === $title)
+		{
+			$heading = '';
+		}
+		$start = $match[0][1] + strlen($match[0][0]);
+	}
+	$text = convert_html_to_search_text(substr($bodyHtml, $start));
+	if ($heading !== '' || $text !== '')
+	{
+		$sections[] = ['id' => $id, 'heading' => $heading, 'text' => $text];
+	}
+
+	return $sections;
+}
+
+/*
 Build the search index entry of one page from its converted Markdown body.
 @return array|null Entry, or NULL when the page is not searchable.
 */
@@ -70,32 +114,19 @@ function build_search_entry($page, $bodyHtml, $fileBasePath)
 		return NULL;
 	}
 
-	$headings = [];
-	$text = '';
+	$sections = [];
 	// Pages such as .php can contain server-side code, which must not be published in the index.
 	if (preg_match('/\.html?$/i', $page->getOutputFilePath()))
 	{
-		$bodyHtml = replace_search_text('/<(script|style)\b.*?<\/\1\s*>|<pre class="mermaid">.*?<\/pre>|<nav class="documint-toc">.*?<\/nav>/is', ' ', $bodyHtml);
-		if (preg_match_all('/<h[1-6]\b[^>]*>(.*?)<\/h[1-6]\s*>/is', $bodyHtml, $matches))
-		{
-			foreach ($matches[1] as $heading)
-			{
-				$heading = convert_html_to_search_text($heading);
-				if ($heading !== '' && $heading !== $page->getTitle())
-				{
-					$headings[] = $heading;
-				}
-			}
-		}
-		$text = convert_html_to_search_text(replace_search_text('/<h([1-6])\b[^>]*>.*?<\/h\1\s*>/is', ' ', $bodyHtml));
+		$bodyHtml = replace_search_text('/<!--.*?-->|<(script|style)\b.*?<\/\1\s*>|<pre class="mermaid">.*?<\/pre>|<nav class="documint-toc">.*?<\/nav>/is', ' ', $bodyHtml);
+		$sections = build_search_sections($bodyHtml, $page->getTitle());
 	}
 
 	return [
 		'url' => '../' . encode_url_path((string)get_path_below_base($fileBasePath, $page->getOutputFilePath())),
 		'title' => html_entity_decode($page->getTitle(), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
-		'headings' => $headings,
 		'categories' => array_map('strval', $page->getCategories()),
-		'text' => $text,
+		'sections' => $sections,
 	];
 }
 
@@ -106,7 +137,7 @@ Write the search index and script.
 function generate_search_files($entries, $fileBasePath, $networkBasePath)
 {
 	$directory = prepare_page_list_directory($fileBasePath) . DIRECTORY_SEPARATOR;
-	$json = json_encode(['version' => 1, 'pages' => $entries], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+	$json = json_encode(['version' => 2, 'pages' => $entries], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 	if ($json === false)
 	{
 		throw new RuntimeException('Search index cannot be encoded. ' . json_last_error_msg());

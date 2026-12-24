@@ -16,7 +16,7 @@
 - Fixed links in page lists and category lists, and URLs in `sitemap.xml`, for file names that contain spaces or symbols such as `&`, `#`, and `(`.
 - Fixed category names that contain characters such as `<`, `[`, `#`, or `_` in category links and category lists.
 - Text in two braces, such as `{{ user.name }}`, is no longer treated as an include tag.
-- Added full-text search in the browser. The default template has a search box, and your own templates can add one with `{{search}}`.
+- Added full-text search in the browser. The default template has a search box, and your own templates can add one with `{{search}}`. A result opens the heading that matches best.
 - Fixed headings that end with `#`, such as `# About C#`. The closing marker in `# Heading #` is no longer part of the page title.
 - Fixed page titles and categories that were read from code blocks and `{{html}}` blocks, such as a `# comment` line in a shell script.
 - Added `match=all` and `match=any` to `{{category_list ...}}`, which list the pages in all or any of the categories as one list.
