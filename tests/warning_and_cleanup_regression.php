@@ -121,6 +121,41 @@ try
 	foreach (['anchors.md', 'sidebar.md', 'guide/setup.md', 'guide/dynamic.md', 'anchors.html', 'sidebar.html', 'guide/setup.html', 'guide/dynamic.php'] as $name)
 		unlink($testRoot . '/' . $name);
 
+	// Every link opens a generated file, including the links of tags in a sidebar.
+	$files = [
+		'sidebar.md' => "{{category All}}\n\n{{category_list size=4, All}}\n\n{{page_list}}\n\n[page](guide/page.md) [list](_page_list/index.html)\n",
+		'part/sidebar.md' => "{{category All}}\n\n{{category_list match=all, All}}\n\n[up](../index.md) [list](../_page_list/index.html)\n",
+		'part/deep/page.md' => "# Deep\n\n{{category All, Deep}}\n\n{{category_list}}\n",
+		'part/other.md' => "# Other\n\n{{category All}}\n\n[deep](deep/page.md) [root](/part/deep/page.md)\n",
+	];
+	foreach ($files as $name => $contents)
+		put($name, $contents);
+	$result = generate('--strict');
+	check($result['code'] === 0, 'tags in a sidebar produce no warnings', $result);
+	$count = 0;
+	foreach (['*.html', 'guide/*.html', 'part/*.html', 'part/deep/*.html', '_page_list/*.html'] as $pattern)
+	{
+		foreach (glob($testRoot . '/' . $pattern) as $path)
+		{
+			// The navigation of the default template expects a site without a base path.
+			$html = preg_replace('/<nav\b.*?<\/nav>/s', '', (string)file_get_contents($path));
+			preg_match_all('/<a href="([^"#?:]+)["#?]/', $html, $matches);
+			foreach ($matches[1] as $link)
+			{
+				$target = strpos($link, '/docs/') === 0 ? $testRoot . substr($link, 5) : dirname($path) . '/' . $link;
+				check(is_file(rawurldecode($target)), 'link in ' . substr($path, strlen($testRoot)) . ' opens a file: ' . $link);
+				$count += 1;
+			}
+		}
+	}
+	check($count > 100, 'links are checked: ' . $count);
+	foreach (array_keys($files) as $name)
+		unlink($testRoot . '/' . $name);
+	foreach (['sidebar.html', 'part/sidebar.html', 'part/deep/page.html', 'part/other.html'] as $name)
+		unlink($testRoot . '/' . $name);
+	foreach (glob($testRoot . '/_page_list/category-*.html') as $path)
+		unlink($path);
+
 	// Outdated files are reported and leave the sitemap, but handwritten HTML stays.
 	put('old.md', "# Old\n\n{{category Temporary}}\n");
 	put('guide/edited.md', "# Edited\n");
