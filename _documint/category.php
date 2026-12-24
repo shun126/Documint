@@ -106,78 +106,98 @@ function build_category_page_map($pages)
 }
 
 /*
-Parse category_list tag arguments.
+Parse category_list tag arguments. Options come first, in any order.
+@return array|null Arguments, or NULL when an option is invalid.
 */
 function parse_category_list_arguments($rawArgs)
 {
-	$args = trim($rawArgs);
+	$filter = trim($rawArgs);
 	$heading_level = 2;
-	$filter = '';
+	$matchMode = NULL;
 
-	if ($args !== '')
+	while (preg_match('/^(size|match)\s*=\s*([^,]*)(?:,\s*(.*))?$/u', $filter, $match))
 	{
-		if (preg_match('/^size\s*=\s*([1-6])(?:\s*,\s*(.*))?$/u', $args, $match))
+		$value = strtolower(trim($match[2]));
+		if ($match[1] === 'size' && preg_match('/^[1-6]$/', $value))
 		{
-			$heading_level = intval($match[1]);
-			if (isset($match[2]))
-			{
-				$filter = trim($match[2]);
-			}
+			$heading_level = intval($value);
 		}
-		else if (preg_match('/^size\s*=/u', $args))
+		else if ($match[1] === 'match' && ($value === 'all' || $value === 'any'))
 		{
-			return NULL;
+			$matchMode = $value;
 		}
 		else
 		{
-			$filter = $args;
+			return NULL;
 		}
+		$filter = isset($match[3]) ? trim($match[3]) : '';
+	}
+
+	// Combining categories needs at least one name.
+	if ($matchMode !== NULL && split_category_names($filter) === [])
+	{
+		return NULL;
 	}
 
 	return [
 		'filter' => $filter,
 		'heading_level' => $heading_level,
+		'match' => $matchMode,
 	];
 }
 
 /*
-Generate a category list as Markdown.
+Find pages that belong to all or any of the categories. Each page is returned once.
 */
-function build_category_list_markdown($pages, $filter, $heading_level = 2, $outputPath = NULL)
+function find_pages_by_categories($pages, $categories, $matchMode)
 {
-	$body = '';
-	$categories = build_category_page_map($pages);
-	$filters = split_category_names($filter);
-	$heading_marker = str_repeat('#', $heading_level);
-
-	if (!empty($filters))
+	$matchedPages = [];
+	foreach ($pages as $page)
 	{
-		foreach ($filters as $category)
+		$count = count(array_intersect($categories, $page->getCategories()));
+		if ($matchMode === 'all' ? $count === count($categories) : $count > 0)
 		{
-			$body .= $heading_marker . ' ' . escape_category_markdown($category) . "\n\n";
-			if (array_key_exists($category, $categories))
-			{
-				foreach ($categories[$category] as $page)
-				{
-					$linkPath = $outputPath !== NULL ? encode_url_path(build_relative_link_path($outputPath, $page->getOutputFilePath())) : $page->getNetworkPath();
-					$body .= "* [" . escape_title_markdown($page->getTitle()) . "](" . $linkPath . ")\n";
-				}
-			}
-			$body .= "\n";
+			$matchedPages[] = $page;
 		}
-
-		return $body;
 	}
 
-	foreach ($categories as $category => $category_pages)
+	return $matchedPages;
+}
+
+/*
+Generate one heading and its page links as Markdown.
+*/
+function build_category_section_markdown($heading, $pages, $heading_level, $outputPath)
+{
+	$body = str_repeat('#', $heading_level) . ' ' . $heading . "\n\n";
+	foreach ($pages as $page)
 	{
-		$body .= $heading_marker . ' ' . escape_category_markdown($category) . "\n\n";
-		foreach ($category_pages as $page)
-		{
-			$linkPath = $outputPath !== NULL ? encode_url_path(build_relative_link_path($outputPath, $page->getOutputFilePath())) : $page->getNetworkPath();
-			$body .= "* [" . escape_title_markdown($page->getTitle()) . "](" . $linkPath . ")\n";
-		}
-		$body .= "\n";
+		$linkPath = $outputPath !== NULL ? encode_url_path(build_relative_link_path($outputPath, $page->getOutputFilePath())) : $page->getNetworkPath();
+		$body .= "* [" . escape_title_markdown($page->getTitle()) . "](" . $linkPath . ")\n";
+	}
+
+	return $body . "\n";
+}
+
+/*
+Generate a category list as Markdown.
+@param $matchMode  'all' or 'any' for one combined list, or NULL for one list per category.
+*/
+function build_category_list_markdown($pages, $filter, $heading_level = 2, $outputPath = NULL, $matchMode = NULL)
+{
+	$filters = split_category_names($filter);
+	if ($matchMode !== NULL)
+	{
+		$heading = implode($matchMode === 'all' ? ' + ' : ' / ', array_map('escape_category_markdown', $filters));
+		return build_category_section_markdown($heading, find_pages_by_categories($pages, $filters, $matchMode), $heading_level, $outputPath);
+	}
+
+	$categories = build_category_page_map($pages);
+	$body = '';
+	foreach (!empty($filters) ? $filters : array_keys($categories) as $category)
+	{
+		$categoryPages = array_key_exists($category, $categories) ? $categories[$category] : [];
+		$body .= build_category_section_markdown(escape_category_markdown($category), $categoryPages, $heading_level, $outputPath);
 	}
 
 	return $body;

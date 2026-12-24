@@ -189,6 +189,18 @@ You can also choose the heading level:
 
 The heading level can be `1` through `6`.
 
+Without other options, each category has its own list, so a page in two categories is listed twice. Add `match` to combine the categories into one list, where each page appears once:
+
+```text
+{{category_list match=all, Guide, Reference}}
+{{category_list match=any, Guide, Reference}}
+```
+
+- `match=all` lists pages that belong to every category (AND). The heading is `Guide + Reference`.
+- `match=any` lists pages that belong to at least one category (OR). The heading is `Guide / Reference`.
+
+Options come before the category names, in any order. See [Category Filters](docs/category-filter.md) for examples.
+
 ### Page List
 
 Use `{{page_list}}` to output links to all discovered Markdown pages.
