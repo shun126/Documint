@@ -4,6 +4,8 @@
 Generate a site from the browser form. The built-in web server runs a copy of
 _documint in a subdirectory, because URLs and the login depend on the request.
 */
+require_once __DIR__ . '/../_documint/constants.php';
+
 $testRoot = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'documint_web_' . bin2hex(random_bytes(6));
 $siteRoot = $testRoot . '/my site';
 $cookie = '';
@@ -78,6 +80,11 @@ try
 	for ($i = 0; $i < 50 && request('http://' . $address . '/server.log')['status'] === 0; $i += 1)
 		usleep(100000);
 
+	// The version is displayed before and after the login.
+	$versionLabel = 'Version ' . DOCUMINT_VERSION . '<';
+	$result = request($url);
+	check($result['status'] === 200 && strpos($result['body'], $versionLabel) !== false, 'version before the login', $result);
+
 	// The default password is not accepted.
 	file_put_contents($configPath, $sampleConfig);
 	$result = request($url, ['auth_id' => 'admin', 'auth_password' => 'password', 'mode' => 'site']);
@@ -117,6 +124,7 @@ try
 	$result = request($url);
 	check(preg_match('/name="csrf_token" value="([0-9a-f]+)"/', $result['body'], $match) === 1 && strpos($result['body'], 'You are authenticated') !== false, 'login is remembered', $result);
 	$token = $match[1];
+	check(strpos($result['body'], $versionLabel) !== false, 'version after the login', $result);
 	check(strpos(request($url, ['mode' => 'site', 'csrf_token' => $token])['body'], 'ERROR') === false, 'valid token is accepted');
 
 	// The configuration can disappear after the login, such as during an update.
