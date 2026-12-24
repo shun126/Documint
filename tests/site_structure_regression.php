@@ -89,6 +89,52 @@ try
 	}
 	unlink($testRoot . '/sidebar.md');
 
+	// A sidebar is not a page in any list, even when an earlier version generated one.
+	file_put_contents($testRoot . '/sidebar.md', "# Menu\n\n{{category All}}\n");
+	file_put_contents($testRoot . '/b/sidebar.md', "# Menu\n\n{{category All}}\n");
+	file_put_contents($testRoot . '/b/sidebar.html', "<p>old</p>\n");
+	file_put_contents($testRoot . '/images/sidebar.html', "<p>handwritten</p>\n");
+	file_put_contents($testRoot . '/links.md', "# links\n\n{{page_list}}\n\n{{category_list All}}\n");
+	generate();
+	check(!is_file($testRoot . '/sidebar.html'), 'no page is generated from a sidebar');
+	foreach (['links.html', '_page_list/index.html', '_page_list/' . get_category_page_file_name('All')] as $file)
+	{
+		$main = explode('<aside>', (string)file_get_contents($testRoot . '/' . $file))[0];
+		check(strpos($main, 'Menu') === false && strpos($main, 'sidebar') === false, 'no sidebar in ' . $file, $main);
+	}
+	preg_match_all('/<loc>([^<]*sidebar[^<]*)<\/loc>/', (string)file_get_contents($testRoot . '/sitemap.xml'), $matches);
+	check($matches[1] === ['https://example.test/base/images/sidebar.html'], 'only a handwritten sidebar.html is in the sitemap', $matches[1]);
+	foreach (['sidebar.md', 'b/sidebar.md', 'b/sidebar.html', 'images/sidebar.html'] as $name)
+		unlink($testRoot . '/' . $name);
+
+	// Links in a template are relative to each page. "Home" is index, README, or the page list.
+	file_put_contents($testRoot . '/template.html', "{{home_path}}|{{root_path}}style.css|{{body}}\n");
+	$expectHome = function($home, $description) use ($testRoot)
+	{
+		generate();
+		$expected = [
+			'c.html' => $home . '|./style.css|',
+			'b/page1.html' => '../' . $home . '|../style.css|',
+			'_page_list/index.html' => (strpos($home, '_page_list/') === 0 ? substr($home, 11) : '../' . $home) . '|../style.css|',
+			'_page_list/' . get_category_page_file_name('All') => (strpos($home, '_page_list/') === 0 ? substr($home, 11) : '../' . $home) . '|../style.css|',
+		];
+		foreach ($expected as $file => $start)
+		{
+			$html = (string)file_get_contents($testRoot . '/' . $file);
+			check(strpos($html, $start) === 0, $description . ' in ' . $file, $html);
+			check(is_file(dirname($testRoot . '/' . $file) . '/' . explode('|', $html)[0]), $description . ' opens a file from ' . $file, $html);
+		}
+	};
+	$expectHome('_page_list/index.html', 'home without an index and README');
+	file_put_contents($testRoot . '/b/index.md', "# Not home\n");
+	file_put_contents($testRoot . '/README.md', "# Readme\n");
+	$expectHome('README.html', 'home with README');
+	file_put_contents($testRoot . '/index.html', "<p>handwritten</p>\n");
+	$expectHome('index.html', 'home with a handwritten index');
+	unlink($testRoot . '/index.html');
+	file_put_contents($testRoot . '/index.md', "{{output_extension php}}\n# Home\n");
+	$expectHome('index.php', 'home with an index page');
+
 	// A page must not replace the template of the site.
 	foreach (['template.md', 'b/Template.md'] as $name)
 	{

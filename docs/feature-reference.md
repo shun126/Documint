@@ -100,7 +100,7 @@ Documint also generates the full list at `_page_list/index.html`.
 
 ## Sidebar
 
-The sidebar is loaded from the nearest `sidebar.md`. This site includes `docs/sidebar.md`, so pages under `docs/` use that sidebar.
+The sidebar is loaded from the nearest `sidebar.md`. This site includes `docs/sidebar.md`, so pages under `docs/` use that sidebar. A sidebar is not a page, so it is not in page lists.
 
 ## Mermaid
 

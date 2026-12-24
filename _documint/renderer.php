@@ -23,9 +23,52 @@ function escape_title_markdown($title)
 }
 
 /**
- * Apply page content to an HTML template.
+ * Find the page that the "Home" link of a template opens: index, README, or the page list.
+ * @return string Output path of the page.
  */
-function template($filename, $title, $body, $sidebar_html, $search_html = '')
+function resolve_home_output_path($pages, $fileBasePath)
+{
+	$outputs = [];
+	foreach ($pages as $page)
+	{
+		$name = get_path_below_base($fileBasePath, $page->getOutputFilePath());
+		if ($name !== NULL && strpos($name, '/') === false)
+		{
+			$outputs[strtolower(pathinfo($name, PATHINFO_FILENAME))] = $page->getOutputFilePath();
+		}
+	}
+
+	$indexPath = $fileBasePath . DIRECTORY_SEPARATOR . 'index.html';
+	if (isset($outputs['index']))
+	{
+		return $outputs['index'];
+	}
+	// The site can have an index.html that Documint did not generate.
+	if (is_file($indexPath))
+	{
+		return $indexPath;
+	}
+	return isset($outputs['readme']) ? $outputs['readme'] : $fileBasePath . DIRECTORY_SEPARATOR . DOCUMINT_PAGE_LIST_DIR_NAME . DIRECTORY_SEPARATOR . 'index.html';
+}
+
+/**
+ * Build the paths for the links in a template. They are relative to the page,
+ * so they work under any base path.
+ * @return array Tag => relative URL.
+ */
+function build_template_paths($outputPath, $fileBasePath, $homeOutputPath)
+{
+	return [
+		'{{root_path}}' => rtrim(build_relative_link_path($outputPath, $fileBasePath), '/') . '/',
+		'{{home_path}}' => encode_url_path(build_relative_link_path($outputPath, $homeOutputPath)),
+	];
+}
+
+/**
+ * Apply page content to an HTML template.
+ * @param array $paths Result of build_template_paths().
+ */
+function template($filename, $title, $body, $sidebar_html, $search_html = '', $paths = [])
 {
 	$fh = open_input_file($filename, 'Template file');
 	$html = stream_get_contents($fh);
@@ -42,6 +85,6 @@ function template($filename, $title, $body, $sidebar_html, $search_html = '')
 		'{{sidebar}}' => $sidebar_html,
 		'{{search}}' => $search_html,
 		'{{documint_version}}' => DOCUMINT_VERSION,
-	]);
+	] + $paths);
 }
 

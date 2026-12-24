@@ -104,16 +104,10 @@ function build_search_sections($bodyHtml, $title)
 
 /*
 Build the search index entry of one page from its converted Markdown body.
-@return array|null Entry, or NULL when the page is not searchable.
+@return array Entry with the URL, title, categories, and sections of the page.
 */
 function build_search_entry($page, $bodyHtml, $fileBasePath)
 {
-	// The sidebar repeats the titles of other pages.
-	if (basename($page->getFilePath()) === 'sidebar.md')
-	{
-		return NULL;
-	}
-
 	$title = html_entity_decode($page->getTitle(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 	$sections = [];
 	// Pages such as .php can contain server-side code, which must not be published in the index.
