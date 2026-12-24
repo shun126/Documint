@@ -8,6 +8,7 @@
 - Changed the default PlantUML server URL from HTTP to HTTPS.
 - Fixed `{{{ filename }}}` so that `.pu` files are rendered as PlantUML, and `.html` and `.htm` files are included as HTML fragments. They were processed as Markdown before.
 - Fixed `{{{ filename }}}` so that file names may contain spaces, hyphens, underscores, and non-ASCII characters.
+- Fixed Markdown tables, which had no Bootstrap style. A wide table now scrolls by itself instead of widening the page on a narrow screen.
 - Fixed page titles that contain `&`, `<`, `>`, `[`, or `]` in generated pages and page lists.
 - Fixed the first line of Markdown files, templates, and included files that start with a UTF-8 byte order mark.
 - Added warnings for links to Markdown files that do not exist or are not generated, and the `--strict` option to exit with status `1` when there is a warning.
