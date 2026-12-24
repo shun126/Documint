@@ -54,6 +54,10 @@ You can also filter to specific categories:
 
 {{category_list size=3, Required, Reference, Moriya}}
 
+Add `match=all` or `match=any` to combine categories into one list. See [Category Filters](category-filter.md).
+
+{{category_list size=3, match=all, Reference, Guide}}
+
 ## Search
 
 Write `{{search}}` in `template.html` to show a search box. The box at the top of this page is an example. It searches titles, headings, categories, and body text without a server.

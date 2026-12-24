@@ -180,6 +180,18 @@ Markdown ページごとに出力ファイルの拡張子を変更するには�
 
 見出しレベルには `1` から `6` までを指定できます。
 
+何も指定しない場合は、カテゴリーごとに一覧を分けて表示します。2 つのカテゴリーに属するページは、2 回表示されます。`match` を指定すると、1 つの一覧にまとめ、各ページを 1 回だけ表示します。
+
+```text
+{{category_list match=all, Guide, Reference}}
+{{category_list match=any, Guide, Reference}}
+```
+
+- `match=all`：すべてのカテゴリーに属するページを表示します（AND）。見出しは `Guide + Reference` になります。
+- `match=any`：いずれかのカテゴリーに属するページを表示します（OR）。見出しは `Guide / Reference` になります。
+
+オプションはカテゴリー名より前に書きます。順序は自由です。表示例は [Category Filters](docs/category-filter.md)（英語）を参照してください。
+
 ### ページ一覧
 
 `{{page_list}}` を使用すると、検出されたすべての Markdown ページへのリンクを出力できます。

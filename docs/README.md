@@ -21,6 +21,7 @@ This documentation is both the source and the demo: Markdown files in GitHub are
 - Generate HTML pages with a shared template and sidebar.
 - Publish the generated site with GitHub Pages.
 - Organize the same page through multiple categories.
+- List the pages that belong to all or any of several categories.
 - Use categories not only as topics, but also as audience, importance, owner, or author signatures.
 
 ## Categories as a Matrix
@@ -55,6 +56,7 @@ The generated site also includes page lists, category pages, and a sitemap.
 
 - [Markdown Basics](markdown-basics.md): a small Markdown page example.
 - [Category Workflow](category-workflow.md): how to use categories as topic, audience, importance, and signature.
+- [Category Filters](category-filter.md): how to list pages that belong to all or any of several categories.
 - [Feature Reference](feature-reference.md): detailed Documint syntax examples and generation checks.
 - [Advanced Features](advanced-features.md): diagrams, source blocks, and raw HTML examples.
 

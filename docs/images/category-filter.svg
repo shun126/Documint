@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1693 929" width="1693" height="929" role="img" aria-label="One list per category, match=all, and match=any">
+<rect width="1693" height="929" fill="#fbfcff"/>
+<circle cx="150" cy="60" r="330" fill="#e9f0fd"/>
+<circle cx="1640" cy="900" r="260" fill="#e9f0fd"/>
+<circle cx="75" cy="800" r="4.5" fill="#bdd2f6"/>
+<circle cx="75" cy="838" r="4.5" fill="#bdd2f6"/>
+<circle cx="75" cy="876" r="4.5" fill="#bdd2f6"/>
+<circle cx="115" cy="800" r="4.5" fill="#bdd2f6"/>
+<circle cx="115" cy="838" r="4.5" fill="#bdd2f6"/>
+<circle cx="115" cy="876" r="4.5" fill="#bdd2f6"/>
+<circle cx="155" cy="800" r="4.5" fill="#bdd2f6"/>
+<circle cx="155" cy="838" r="4.5" fill="#bdd2f6"/>
+<circle cx="155" cy="876" r="4.5" fill="#bdd2f6"/>
+<circle cx="195" cy="800" r="4.5" fill="#bdd2f6"/>
+<circle cx="195" cy="838" r="4.5" fill="#bdd2f6"/>
+<circle cx="195" cy="876" r="4.5" fill="#bdd2f6"/>
+<circle cx="1500" cy="75" r="4.5" fill="#bdd2f6"/>
+<circle cx="1500" cy="113" r="4.5" fill="#bdd2f6"/>
+<circle cx="1500" cy="151" r="4.5" fill="#bdd2f6"/>
+<circle cx="1540" cy="75" r="4.5" fill="#bdd2f6"/>
+<circle cx="1540" cy="113" r="4.5" fill="#bdd2f6"/>
+<circle cx="1540" cy="151" r="4.5" fill="#bdd2f6"/>
+<circle cx="1580" cy="75" r="4.5" fill="#bdd2f6"/>
+<circle cx="1580" cy="113" r="4.5" fill="#bdd2f6"/>
+<circle cx="1580" cy="151" r="4.5" fill="#bdd2f6"/>
+<circle cx="1620" cy="75" r="4.5" fill="#bdd2f6"/>
+<circle cx="1620" cy="113" r="4.5" fill="#bdd2f6"/>
+<circle cx="1620" cy="151" r="4.5" fill="#bdd2f6"/>
+<rect x="76" y="170" width="460" height="590" rx="26" fill="#ffffff" stroke="#c5d5f0" stroke-width="3"/>
+<text x="306" y="245" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="36" font-weight="700" fill="#101a3a" text-anchor="middle">No match option</text>
+<text x="306" y="712" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="500" fill="#46506b" text-anchor="middle">One list per category</text>
+<rect x="266" y="268" width="80" height="6" rx="3" fill="#2f7deb"/>
+<text x="206" y="345" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="600" fill="#101a3a" text-anchor="middle">Required</text>
+<rect x="131" y="375" width="150" height="40" rx="9" fill="#2f7deb" fill-opacity=".16" stroke="#2f7deb" stroke-width="2.5"/><rect x="147" y="391" width="118" height="8" rx="4" fill="#2f7deb"/>
+<rect x="131" y="437" width="150" height="40" rx="9" fill="#62ad3f" fill-opacity=".16" stroke="#62ad3f" stroke-width="2.5"/><rect x="147" y="453" width="118" height="8" rx="4" fill="#62ad3f"/>
+<text x="406" y="345" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="600" fill="#101a3a" text-anchor="middle">Engineer</text>
+<rect x="331" y="375" width="150" height="40" rx="9" fill="#62ad3f" fill-opacity=".16" stroke="#62ad3f" stroke-width="2.5"/><rect x="347" y="391" width="118" height="8" rx="4" fill="#62ad3f"/>
+<rect x="331" y="437" width="150" height="40" rx="9" fill="#28adb5" fill-opacity=".16" stroke="#28adb5" stroke-width="2.5"/><rect x="347" y="453" width="118" height="8" rx="4" fill="#28adb5"/>
+<path d="M281 457 C308 457 304 395 331 395" fill="none" stroke="#62ad3f" stroke-width="3" stroke-dasharray="6 7"/>
+<text x="306" y="600" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="500" fill="#3f7d25" text-anchor="middle">Same page in both lists</text>
+<rect x="616" y="170" width="460" height="590" rx="26" fill="#ffffff" stroke="#c5d5f0" stroke-width="3"/>
+<text x="846" y="245" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="36" font-weight="700" fill="#101a3a" text-anchor="middle">match=all</text>
+<text x="846" y="712" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="500" fill="#46506b" text-anchor="middle">Pages in every category (AND)</text>
+<rect x="806" y="268" width="80" height="6" rx="3" fill="#62ad3f"/>
+<circle cx="776" cy="430" r="120" fill="#eef3fc" fill-opacity="1"/><circle cx="916" cy="430" r="120" fill="#eef3fc"/>
+<path d="M846.0 332.5 A120 120 0 0 1 846.0 527.5 A120 120 0 0 1 846.0 332.5 Z" fill="#62ad3f"/>
+<circle cx="776" cy="430" r="120" fill="none" stroke="#2f7deb" stroke-width="5"/><circle cx="916" cy="430" r="120" fill="none" stroke="#2f7deb" stroke-width="5"/>
+<text x="766" y="600" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="600" fill="#101a3a" text-anchor="middle">Required</text>
+<text x="926" y="600" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="600" fill="#101a3a" text-anchor="middle">Engineer</text>
+<rect x="1156" y="170" width="460" height="590" rx="26" fill="#ffffff" stroke="#c5d5f0" stroke-width="3"/>
+<text x="1386" y="245" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="36" font-weight="700" fill="#101a3a" text-anchor="middle">match=any</text>
+<text x="1386" y="712" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="26" font-weight="500" fill="#46506b" text-anchor="middle">Pages in at least one (OR)</text>
+<rect x="1346" y="268" width="80" height="6" rx="3" fill="#28adb5"/>
+<circle cx="1316" cy="430" r="120" fill="#28adb5" fill-opacity="1"/><circle cx="1456" cy="430" r="120" fill="#28adb5"/>
+<circle cx="1316" cy="430" r="120" fill="none" stroke="#2f7deb" stroke-width="5"/><circle cx="1456" cy="430" r="120" fill="none" stroke="#2f7deb" stroke-width="5"/>
+<text x="1306" y="600" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="600" fill="#101a3a" text-anchor="middle">Required</text>
+<text x="1466" y="600" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="600" fill="#101a3a" text-anchor="middle">Engineer</text>
+</svg>

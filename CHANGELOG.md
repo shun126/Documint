@@ -19,6 +19,8 @@
 - Added full-text search in the browser. The default template has a search box, and your own templates can add one with `{{search}}`.
 - Fixed headings that end with `#`, such as `# About C#`. The closing marker in `# Heading #` is no longer part of the page title.
 - Fixed page titles and categories that were read from code blocks and `{{html}}` blocks, such as a `# comment` line in a shell script.
+- Added `match=all` and `match=any` to `{{category_list ...}}`, which list the pages in all or any of the categories as one list.
+- An invalid option in `{{category_list ...}}` is now reported as a warning. The tag was removed without a message before.
 - Added a workflow that runs the regression tests for pull requests and pushes to `main`.
 
 Upgrade notes:
