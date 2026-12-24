@@ -63,6 +63,22 @@ class Markdown extends Parsedown
 	}
 
 	/**
+	 * Override heading handling.
+	 * Parsedown removes every "#" at the end, so "About C#" would become "About C".
+	 */
+	protected function blockHeader($Line)
+	{
+		$Block = parent::blockHeader($Line);
+		$text = substr($Line['text'], strspn($Line['text'], '#'));
+		// Without a space after the opening marker, keep Parsedown's handling of "##Heading##".
+		if ($Block && preg_match('/^[ \t]/', $text))
+		{
+			$Block['element']['handler']['argument'] = strip_heading_closing_marker($text);
+		}
+		return $Block;
+	}
+
+	/**
      * Override link handling.
 	 */
 	protected function inlineLink($Excerpt)
@@ -83,6 +99,16 @@ class Markdown extends Parsedown
 		return $Excerpt ;
 	}
 };
+
+/**
+ * Remove the optional closing marker of a heading, such as "Heading ##".
+ * As in CommonMark, the marker must follow a space.
+ */
+function strip_heading_closing_marker($text)
+{
+	return trim(preg_replace('/(?:^|[ \t]+)#+[ \t]*$/', '', $text), " \t");
+}
+
 function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages = [])
 {
 	if ($sourcePath === NULL || $outputPath === NULL || $href === '' || is_external_link($href))
@@ -757,7 +783,11 @@ function get_title_from_markdown($path)
             // Keep the first level-one heading without the leading marker and whitespace.
 			if ($line[0] === '#' && $line[1] === ' ')
 			{
-				$heading_title = substr($line, 2);
+				$heading_text = strip_heading_closing_marker(substr($line, 2));
+				if ($heading_text !== '')
+				{
+					$heading_title = $heading_text;
+				}
 			}
 		}
 	}
