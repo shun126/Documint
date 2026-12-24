@@ -79,10 +79,10 @@ try
 	unlink($testRoot . '/docs/unsafe.md');
 
 	$pages = collect_markdown_pages($testRoot, '/Documint');
-	expect_equal('/foo.html', rewrite_markdown_link_to_html('/foo.md', $testRoot . '/docs/fences.md', $testRoot . '/docs/fences.html', $pages), 'root page with duplicate basename');
-	expect_equal('/guide/foo.php', rewrite_markdown_link_to_html('/guide/foo.md', $testRoot . '/docs/fences.md', $testRoot . '/docs/fences.html', $pages), 'nested root-relative link');
+	expect_equal('/Documint/foo.html', rewrite_markdown_link_to_html('/foo.md', $testRoot . '/docs/fences.md', $testRoot . '/docs/fences.html', $pages), 'root page with duplicate basename');
+	expect_equal('/Documint/guide/foo.php', rewrite_markdown_link_to_html('/guide/foo.md', $testRoot . '/docs/fences.md', $testRoot . '/docs/fences.html', $pages), 'nested root-relative link');
 	expect_equal('/Documint/guide/foo.php', rewrite_markdown_link_to_html('/Documint/guide/foo.md', $testRoot . '/docs/fences.md', $testRoot . '/docs/fences.html', $pages), 'link including deployment base path');
-	expect_equal('/docs/My%20Page.php', rewrite_markdown_link_to_html('/docs/My%20Page.md', $testRoot . '/docs/fences.md', $testRoot . '/docs/fences.html', $pages), 'URL-encoded root-relative source path');
+	expect_equal('/Documint/docs/My%20Page.php', rewrite_markdown_link_to_html('/docs/My%20Page.md', $testRoot . '/docs/fences.md', $testRoot . '/docs/fences.html', $pages), 'URL-encoded root-relative source path');
 	expect_equal('My%20Page.php', rewrite_markdown_link_to_html('My%20Page.md', $testRoot . '/docs/fences.md', $testRoot . '/docs/fences.html', $pages), 'URL-encoded relative source path');
 
 	$siteMapPage = new PageInfomation('Sitemap', '/Documint/sitemap.xml', $testRoot . '/sitemap.md', $testRoot . '/sitemap.xml', []);

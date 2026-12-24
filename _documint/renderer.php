@@ -11,23 +11,15 @@ function escape_title_html($title)
 }
 
 /**
- * Escape a page title for use as Markdown link text.
- * Code spans are kept because Parsedown escapes their content. Brackets become
- * entities because Parsedown counts even backslash-escaped brackets.
+ * Escape a page title for use as Markdown link text, so that it is displayed as written.
+ * Entities are used because Parsedown counts even backslash-escaped brackets.
  */
 function escape_title_markdown($title)
 {
-	$escaped = preg_replace_callback(
-		'/(?<!`)(`+)(?!`)(.*?)\1(?!`)|[<>\[\]]/u',
-		function($match)
-		{
-			$entities = ['<' => '&lt;', '>' => '&gt;', '[' => '&#91;', ']' => '&#93;'];
-			return isset($entities[$match[0]]) ? $entities[$match[0]] : $match[0];
-		},
-		$title
-	);
-
-	return $escaped !== NULL ? $escaped : escape_title_html($title);
+	return preg_replace_callback('/[<>\[\]\\\\`*_~"\']/', function($match)
+	{
+		return '&#' . ord($match[0]) . ';';
+	}, $title);
 }
 
 /**

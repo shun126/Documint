@@ -139,11 +139,14 @@ Use `{{title Page Title}}` to set the page title explicitly.
 {{title Getting Started}}
 ```
 
+When it is omitted, the title is the text of the first level-one heading, without Markdown and badges, or the file name.
+
 Use `{{output_extension php}}` to change the generated file extension for an
 individual Markdown page. A leading dot is optional, and the value may contain
 ASCII letters and numbers only. When omitted, the extension is `html`.
 The value `md` is rejected to protect the Markdown source. The output path
-`sitemap.xml` is reserved for the generated sitemap.
+`sitemap.xml` is reserved for the generated sitemap, and `template.html` for the
+HTML template.
 
 ```text
 {{title Dynamic Page}}

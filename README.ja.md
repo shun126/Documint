@@ -132,10 +132,12 @@ HTML テンプレートでは、次のプレースホルダーを使用できま
 {{title Getting Started}}
 ```
 
+省略した場合は、最初のレベル 1 の見出しから Markdown の記号やバッジを除いた文字がタイトルになります。見出しがなければファイル名になります。
+
 Markdown ページごとに出力ファイルの拡張子を変更するには、
 `{{output_extension php}}` を指定します。先頭のピリオドは省略可能で、値には半角英数字だけを使用できます。
 省略した場合の拡張子は `html` です。
-元の Markdown を保護するため `md` は指定できません。また、`sitemap.xml` はサイトマップ用に予約されています。
+元の Markdown を保護するため `md` は指定できません。また、`sitemap.xml` はサイトマップ用、`template.html` は HTML テンプレート用に予約されています。
 
 ```text
 {{title Dynamic Page}}

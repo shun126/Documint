@@ -80,22 +80,13 @@ function build_execution_context()
 		];
 	}
 
-	$scheme = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
 	$host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost';
-	$requestUri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/_documint/index.php';
-	$rootUrl = $scheme . '://' . $host;
-	$currentUrl = $rootUrl . $requestUri;
+	$rootUrl = (is_https_request() ? 'https' : 'http') . '://' . $host;
 
-	$path = parse_url($currentUrl, PHP_URL_PATH);
-	$pathSegments = explode('/', trim($path, '/'));
-
-	$networkBasePath = '';
-	$segument_count = count($pathSegments);
-	for ($i = 0; $i < $segument_count - 1; $i += 1)
-	{
-		$networkBasePath .= '/';
-		$networkBasePath .= $pathSegments[$i];
-	}
+	// The script is "<site>/_documint/index.php", and the pages are in "<site>".
+	$scriptName = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '/_documint/index.php';
+	$sitePath = str_replace('\\', '/', dirname(dirname($scriptName)));
+	$networkBasePath = encode_url_path(rtrim($sitePath, '/'));
 
 	return [
 		'file_base_path' => $fileBasePath,

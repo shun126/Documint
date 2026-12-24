@@ -16,7 +16,7 @@ Use `{{title ...}}` to set the generated HTML title and page-list title.
 {{title Feature Reference}}
 ```
 
-If the title tag is omitted, Documint uses the first `# Heading`.
+If the title tag is omitted, Documint uses the text of the first `# Heading`, without Markdown and badges.
 
 ## Heading Links and Table of Contents
 
