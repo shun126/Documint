@@ -16,6 +16,7 @@
 - Fixed category names that contain characters such as `<`, `[`, `#`, or `_` in category links and category lists.
 - Text in two braces, such as `{{ user.name }}`, is no longer treated as an include tag.
 - Added full-text search in the browser. The default template has a search box, and your own templates can add one with `{{search}}`.
+- Fixed headings that end with `#`, such as `# About C#`. The closing marker in `# Heading #` is no longer part of the page title.
 - Added a workflow that runs the regression tests for pull requests and pushes to `main`.
 
 Upgrade notes:

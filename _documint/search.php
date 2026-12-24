@@ -48,12 +48,14 @@ Convert an HTML fragment to one line of plain text.
 */
 function convert_html_to_search_text($html)
 {
-	// Japanese has no spaces between words, so a line break inside a paragraph must not split a phrase.
-	$text = replace_search_text('/(?<=[\p{Han}\p{Hiragana}\p{Katakana}ー、。])\r?\n(?=[\p{Han}\p{Hiragana}\p{Katakana}ー、。])/u', '', $html);
-	// Separate blocks, but not inline elements such as <strong>.
-	$text = replace_search_text('/<(?=\/?(?:address|article|aside|blockquote|br|caption|dd|details|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tbody|td|tfoot|th|thead|tr|ul)\b)/i', ' <', $text);
+	// Mark the boundaries of blocks, but not of inline elements such as <strong>.
+	$text = replace_search_text('/<(?=\/?(?:address|article|aside|blockquote|br|caption|dd|details|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tbody|td|tfoot|th|thead|tr|ul)\b)/i', "\x1F<", $html);
 	$text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-	return trim(replace_search_text('/\s+/u', ' ', $text));
+	// Japanese has no spaces between words, so a line break inside a paragraph must not split a phrase.
+	// Join the lines after the inline tags are removed, because a tag can be next to the line break.
+	$japanese = '[\p{Han}\p{Hiragana}\p{Katakana}\x{3001}-\x{303F}\x{30FC}\x{FF01}-\x{FF60}]';
+	$text = replace_search_text('/(?<=' . $japanese . ')[ \t]*\r?\n[ \t]*(?=' . $japanese . ')/u', '', $text);
+	return trim(replace_search_text('/[\s\x1F]+/u', ' ', $text));
 }
 
 /*
