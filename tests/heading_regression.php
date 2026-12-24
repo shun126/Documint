@@ -45,6 +45,28 @@ try
 			throw new RuntimeException('Title of ' . var_export($source, true) . ': expected ' . $expectedTitle . ', got ' . $title);
 	}
 
+	// Settings inside code and HTML blocks are displayed, but do not apply to the page.
+	$name = pathinfo($path, PATHINFO_FILENAME);
+	$blocks = [
+		"```bash\n# comment\n```",
+		"~~~\n{{title Code}}\n{{category Code}}\n~~~",
+		"````text\n```\n# nested fence\n```\n{{category Code}}\n````",
+		"{{html}}\n<pre>\n# html\n{{title Html}}\n{{category Html}}\n</pre>\n{{/html}}",
+		"    # indented code",
+	];
+	foreach ($blocks as $block)
+	{
+		foreach (["## Section\n\n" . $block => $name, $block . "\n\n# After" => 'After', "# Before\n\n" . $block => 'Before', $block . "\n\n{{title Tag}}\n\n# Heading" => 'Tag'] as $source => $expectedTitle)
+		{
+			file_put_contents($path, $source . "\n\n{{category Real}}\n");
+			$title = get_title_from_markdown($path);
+			if ($title !== $expectedTitle)
+				throw new RuntimeException('Title of ' . var_export($source, true) . ': expected ' . $expectedTitle . ', got ' . $title);
+			if (get_categories_from_markdown($path) !== ['Real'])
+				throw new RuntimeException('Categories of ' . var_export($source, true) . ': ' . implode(', ', get_categories_from_markdown($path)));
+		}
+	}
+
 	echo "Heading regressions passed\n";
 }
 finally

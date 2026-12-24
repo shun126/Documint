@@ -17,6 +17,7 @@
 - Text in two braces, such as `{{ user.name }}`, is no longer treated as an include tag.
 - Added full-text search in the browser. The default template has a search box, and your own templates can add one with `{{search}}`.
 - Fixed headings that end with `#`, such as `# About C#`. The closing marker in `# Heading #` is no longer part of the page title.
+- Fixed page titles and categories that were read from code blocks and `{{html}}` blocks, such as a `# comment` line in a shell script.
 - Added a workflow that runs the regression tests for pull requests and pushes to `main`.
 
 Upgrade notes:
@@ -28,6 +29,7 @@ Upgrade notes:
 - `{{ filename }}` with two braces included a file by mistake. Use the documented `{{{ filename }}}` instead.
 - URLs in page lists and `sitemap.xml` are now percent-encoded, including non-ASCII file names. They still point to the same pages.
 - If you use the default template, generating the site now also writes the text of your pages to `_page_list/search-index.json`. To turn search off, use your own `template.html` without `{{search}}`.
+- `{{title ...}}` and `{{category ...}}` inside a code block or an `{{html}}` block are now only displayed. Move them outside the block if they should apply to the page.
 - Release package: extract the new files over the old ones. Your existing `config.php` is kept.
 - Git checkout: back up `_documint/config.php` before pulling, because the update removes the tracked file, then restore it. If you never edited it, copy `config.sample.php` to `config.php` and change the password.
 
