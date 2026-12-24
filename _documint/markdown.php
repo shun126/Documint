@@ -754,52 +754,75 @@ function parse_md($path, $pages, $outputPath = NULL)
 
 ////////////////////////////////////////////////////////////////////////////////
 /*
+Read the lines that can contain page settings.
+Fenced code and {{html}} blocks are skipped, because their content is displayed as is.
+*/
+function read_lines_outside_blocks($path)
+{
+	$markdown = open_input_file($path, 'Markdown file');
+	try
+	{
+		$fence = NULL;
+		$inHtmlBlock = false;
+		while (($line = fgets($markdown)) !== false)
+		{
+			$token = trim($line);
+			if ($inHtmlBlock)
+			{
+				$inHtmlBlock = $token !== '{{/html}}';
+				continue;
+			}
+			$isInFence = $fence !== NULL;
+			if (update_markdown_fence($line, $fence) || $isInFence)
+			{
+				continue;
+			}
+			if ($token === '{{html}}')
+			{
+				$inHtmlBlock = true;
+				continue;
+			}
+			yield $line;
+		}
+	}
+	finally
+	{
+		fclose($markdown);
+	}
+}
+
+/*
 Get the title from {{title ...}}, the first heading, or the file name.
 @param  $path  Markdown file path.
 @return Title from {{title ...}}, first Markdown heading, or file name.
 */
 function get_title_from_markdown($path)
 {
-	$markdown = open_input_file($path, 'Markdown file');
-
-	$title = pathinfo($path, PATHINFO_FILENAME);
 	$heading_title = NULL;
 
-	while (($line = fgets($markdown)))
+	foreach (read_lines_outside_blocks($path) as $line)
 	{
-		$line = trim($line);
-		if (preg_match('/^\{\{title\s+(.+)\}\}$/u', $line, $match))
+		if (preg_match('/^\{\{title\s+(.+)\}\}$/u', trim($line), $match))
 		{
 			$specified_title = trim($match[1]);
 			if ($specified_title !== '')
 			{
-				fclose($markdown);
 				return $specified_title;
 			}
 		}
 
-		if ($heading_title === NULL && strlen($line) > 2)
+		// Keep the first level-one heading. A line with four or more spaces is code.
+		if ($heading_title === NULL && preg_match('/^ {0,3}#[ \t]+(.*)$/', rtrim($line), $match))
 		{
-            // Keep the first level-one heading without the leading marker and whitespace.
-			if ($line[0] === '#' && $line[1] === ' ')
+			$heading_text = strip_heading_closing_marker($match[1]);
+			if ($heading_text !== '')
 			{
-				$heading_text = strip_heading_closing_marker(substr($line, 2));
-				if ($heading_text !== '')
-				{
-					$heading_title = $heading_text;
-				}
+				$heading_title = $heading_text;
 			}
 		}
 	}
 
-	fclose($markdown);
-
-	if ($heading_title !== NULL)
-	{
-		return $heading_title;
-	}
-
-	return $title;
+	return $heading_title !== NULL ? $heading_title : pathinfo($path, PATHINFO_FILENAME);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -808,56 +831,29 @@ Get the output extension from {{output_extension ...}} or use html.
 */
 function get_output_extension_from_markdown($path)
 {
-	$markdown = open_input_file($path, 'Markdown file');
-	$extension = 'html';
-	$fence = NULL;
-	$inHtmlBlock = false;
-
-	while (($line = fgets($markdown)))
+	foreach (read_lines_outside_blocks($path) as $line)
 	{
-		$token = trim($line);
-		if ($inHtmlBlock)
-		{
-			if ($token === '{{/html}}')
-				$inHtmlBlock = false;
-			continue;
-		}
-		if ($fence !== NULL)
-		{
-			update_markdown_fence($line, $fence);
-			continue;
-		}
-		if (update_markdown_fence($line, $fence))
+		if (!preg_match('/^\{\{output_extension\s+(.+)\}\}$/u', trim($line), $match))
 		{
 			continue;
 		}
-		if ($token === '{{html}}')
+
+		$specifiedExtension = ltrim(trim($match[1]), '.');
+		if (!preg_match('/^[a-zA-Z0-9]+$/', $specifiedExtension))
 		{
-			$inHtmlBlock = true;
-			continue;
+			throw new RuntimeException(
+				"Invalid output extension '" . $match[1] . "'. Use letters and numbers only. '" . $path . "'"
+			);
 		}
-		if (preg_match('/^\\{\\{output_extension\\s+(.+)\\}\\}$/u', $token, $match))
+		$extension = strtolower($specifiedExtension);
+		if ($extension === 'md')
 		{
-			$specifiedExtension = ltrim(trim($match[1]), '.');
-			if (!preg_match('/^[a-zA-Z0-9]+$/', $specifiedExtension))
-			{
-				fclose($markdown);
-				throw new RuntimeException(
-					"Invalid output extension '" . $match[1] . "'. Use letters and numbers only. '" . $path . "'"
-				);
-			}
-			$extension = strtolower($specifiedExtension);
-			if ($extension === 'md')
-			{
-				fclose($markdown);
-				throw new RuntimeException("Output extension 'md' would overwrite the Markdown source. '" . $path . "'");
-			}
-			break;
+			throw new RuntimeException("Output extension 'md' would overwrite the Markdown source. '" . $path . "'");
 		}
+		return $extension;
 	}
 
-	fclose($markdown);
-	return $extension;
+	return 'html';
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -866,13 +862,10 @@ Get categories from a Markdown file.
 */
 function get_categories_from_markdown($path)
 {
-	$markdown = open_input_file($path, 'Markdown file');
-
 	$categories = [];
-	while (($line = fgets($markdown)))
+	foreach (read_lines_outside_blocks($path) as $line)
 	{
-		$line = trim($line);
-		if (preg_match('/^\{\{category\s+(.+)\}\}$/u', $line, $match))
+		if (preg_match('/^\{\{category\s+(.+)\}\}$/u', trim($line), $match))
 		{
 			foreach (split_category_names($match[1]) as $name)
 			{
@@ -881,6 +874,5 @@ function get_categories_from_markdown($path)
 		}
 	}
 
-	fclose($markdown);
 	return array_keys($categories);
 }
