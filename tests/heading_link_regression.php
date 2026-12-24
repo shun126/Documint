@@ -66,6 +66,18 @@ try
 	// IDs in raw HTML keep working, and text in code does not count.
 	$html = convert("<a id=\"setup\"></a>\n\n`<p id=\"usage\">`\n\n## Setup\n\n## Usage\n");
 	expect_same(['setup-1', 'usage'], get_heading_ids($html), 'raw HTML IDs are reserved');
+	$rawTags = [
+		'<a id=setup></a>' => true,
+		"<a id='setup'></a>" => true,
+		'<a class=x ID = setup name=y></a>' => true,
+		"<a\n  title=\"a > b\"\n  id=\"setup\"></a>" => true,
+		'<p>a < b <a id=setup></a></p>' => true,
+		'<a title="use id=setup here"></a>' => false,
+		'<a data-id=setup></a>' => false,
+		'<!-- <a id="setup"></a> -->' => false,
+	];
+	foreach ($rawTags as $tag => $isReserved)
+		expect_same([$isReserved ? 'setup-1' : 'setup'], get_heading_ids(convert("{{html}}\n" . $tag . "\n{{/html}}\n\n## Setup\n")), 'ID in ' . $tag);
 	$html = convert("{{html}}\n<h2>Raw</h2>\n{{/html}}\n\n## Raw\n\n{{toc}}\n");
 	expect_same(true, strpos($html, '<h2>Raw</h2>') !== false, 'raw headings are not changed');
 	expect_same('<ul><li><a href="#raw">Raw</a></li></ul>', get_toc($html), 'raw headings are not in the table of contents');
