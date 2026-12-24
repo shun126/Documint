@@ -396,7 +396,7 @@ function plantuml($file, $endtag, &$lineNumber)
 {
 	$code = '';
 
-	while (($line = fgets($file)))
+	while (($line = fgets($file)) !== false)
 	{
 		$lineNumber += 1;
 		$token = trim($line);
@@ -416,7 +416,7 @@ function mermaid($file, &$lineNumber)
 {
 	$code = '';
 
-	while ($line = fgets($file))
+	while (($line = fgets($file)) !== false)
 	{
 		$lineNumber += 1;
 		$token = trim($line);
@@ -586,7 +586,7 @@ function source($file, &$lineNumber)
 {
 	$code = '';
 
-	while (($line = fgets($file)))
+	while (($line = fgets($file)) !== false)
 	{
 		$lineNumber += 1;
 		$token = trim($line);
@@ -672,7 +672,7 @@ function parse_md($path, $pages, $outputPath = NULL, $addHeadingIds = true)
 	$htmlBlockStartLine = 0;
 	$inHtmlBlock = false;
 	$fence = NULL;
-	while (($line = fgets($markdown)))
+	while (($line = fgets($markdown)) !== false)
 	{
 		$lineNumber += 1;
 		$token = trim($line);

@@ -99,12 +99,14 @@ HTML テンプレートでは、次のプレースホルダーを使用できま
 {{body}}
 {{sidebar}}
 {{search}}
+{{documint_version}}
 ```
 
 - `{{title}}` はページタイトルに置き換えられます。
 - `{{body}}` は変換された Markdown 本文に置き換えられます。
 - `{{sidebar}}` は変換された `sidebar.md` の内容に置き換えられます。
 - `{{search}}` は検索欄に置き換えられます。
+- `{{documint_version}}` は Documint のバージョンに置き換えられます。
 
 ### 検索
 
