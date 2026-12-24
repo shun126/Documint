@@ -31,13 +31,13 @@ function remove_directory($path)
 
 $testRoot = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'documint_structure_' . bin2hex(random_bytes(6));
 
-function generate()
+function generate($mode = 'site')
 {
 	global $testRoot;
 	ob_start();
 	try
 	{
-		generate_site_html(collect_markdown_pages($testRoot, '/base'), $testRoot, '/base', 'https://example.test');
+		generate_site_html(collect_markdown_pages($testRoot, '/base', $mode), $testRoot, '/base', 'https://example.test');
 	}
 	finally
 	{
@@ -129,6 +129,10 @@ try
 	file_put_contents($testRoot . '/b/index.md', "# Not home\n");
 	file_put_contents($testRoot . '/README.md', "# Readme\n");
 	$expectHome('README.html', 'home with README');
+	// The other mode writes index.html, which is outdated after switching back.
+	generate('readme-index');
+	check(is_file($testRoot . '/index.html'), 'index of the other mode');
+	$expectHome('README.html', 'home with an outdated index');
 	file_put_contents($testRoot . '/index.html', "<p>handwritten</p>\n");
 	$expectHome('index.html', 'home with a handwritten index');
 	unlink($testRoot . '/index.html');
