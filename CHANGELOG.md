@@ -11,10 +11,12 @@
 - Added warnings for links to Markdown files that do not exist or are not generated, and the `--strict` option to exit with status `1` when there is a warning.
 - Added warnings for links to headings that do not exist, such as `setup.md#instal`. With `--strict`, they also set the exit status to `1`.
 - Generated HTML files are now recorded. Files whose Markdown source or category no longer exists are reported and excluded from `sitemap.xml`. Use `--clean`, or the delete option in the browser, to delete them.
+- Added `{{home_path}}` and `{{root_path}}` for templates. They are replaced with relative paths, so links work under any URL.
 - Added the optional `DOCUMINT_PLANTUML_SERVER_URL` setting to choose the PlantUML server or to stop sending diagrams to an external server.
 
 ### Changed
 
+- No page is generated from `sidebar.md`. It was in page lists, category pages, and `sitemap.xml` as a page named "sidebar".
 - Renamed `_documint/config.php` to `_documint/config.sample.php` so that upgrades no longer overwrite the generation ID and password.
 - Disabled browser generation while the default password is in use. Command-line generation is unchanged.
 - Changed the default PlantUML server URL from HTTP to HTTPS.
@@ -30,6 +32,7 @@
 - Fixed page titles of `#Heading` without a space and of headings underlined with `===`. The file name was used.
 - Fixed text after a video on the same line, which was not displayed. Videos also fit narrow screens now, and URLs such as `movie.mp4?v=2` are treated as videos.
 - Fixed links that start with `/`, such as `/guide/setup.md`, when the site has a base path. The base path was missing.
+- Fixed the links in the navigation of the default template, such as Home, for sites that are not at the root of a domain or have no `index.html`.
 - Fixed relative links and images in `sidebar.md` on pages in other directories.
 - Fixed the line after `{{{ filename }}}` when the included file has no line break at its end. It was joined to the last line of the file.
 - Fixed slow generation of large sites. In a test with 1,000 pages, the time went from more than a minute to about 4 seconds.
@@ -64,6 +67,8 @@
 - A `{{{ filename }}}` tag that was ignored because of its file name now includes the file, or reports an error when the file does not exist.
 - `{{title ...}}` and `{{category ...}}` inside a code block or an `{{html}}` block are now only displayed. Move them outside the block if they should apply to the page.
 - If the site has a page named `template.md`, rename it. If an earlier version replaced your `template.html` with that page, restore your template.
+- If you copied the default template, replace `/index.html` with `{{home_path}}` and `/_page_list/index.html` with `{{root_path}}_page_list/index.html` to get the corrected links.
+- Delete `sidebar.html` files that earlier versions generated. They are no longer in `sitemap.xml`.
 - Page titles can change, because they no longer contain Markdown or HTML markup from the heading. Use `{{title ...}}` to set another title.
 - URLs in page lists and `sitemap.xml` are now percent-encoded, including non-ASCII file names. They still point to the same pages.
 - HTML files left over from versions before this one are not in the record. Delete them by hand once if they are still listed in `sitemap.xml`.

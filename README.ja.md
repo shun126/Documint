@@ -99,14 +99,26 @@ HTML テンプレートでは、次のプレースホルダーを使用できま
 {{body}}
 {{sidebar}}
 {{search}}
+{{home_path}}
+{{root_path}}
 {{documint_version}}
 ```
 
 - `{{title}}` はページタイトルに置き換えられます。
 - `{{body}}` は変換された Markdown 本文に置き換えられます。
-- `{{sidebar}}` は変換された `sidebar.md` の内容に置き換えられます。
+- `{{sidebar}}` は変換された `sidebar.md` の内容に置き換えられます。`sidebar.md` 自体のページは生成されないため、ページ一覧や `sitemap.xml` には載りません。
 - `{{search}}` は検索欄に置き換えられます。
+- `{{home_path}}` はホームページへのパスに置き換えられます。`index` のページ、なければ `README` のページ、どちらもなければページ一覧を指します。
+- `{{root_path}}` はサイトのフォルダーへのパスに置き換えられます。`./` や `../` のような形になります。
 - `{{documint_version}}` は Documint のバージョンに置き換えられます。
+
+パスはページごとの相対パスなので、どの URL で公開してもリンクが動きます。
+
+```html
+<a href="{{home_path}}">Home</a>
+<a href="{{root_path}}_page_list/index.html">Page Index</a>
+<link rel="stylesheet" href="{{root_path}}style.css">
+```
 
 ### 検索
 

@@ -106,14 +106,26 @@ The HTML template can use these placeholders:
 {{body}}
 {{sidebar}}
 {{search}}
+{{home_path}}
+{{root_path}}
 {{documint_version}}
 ```
 
 - `{{title}}` is replaced with the page title.
 - `{{body}}` is replaced with the converted Markdown body.
-- `{{sidebar}}` is replaced with the converted `sidebar.md` content.
+- `{{sidebar}}` is replaced with the converted `sidebar.md` content. No page is generated from `sidebar.md`, so it is not in page lists or `sitemap.xml`.
 - `{{search}}` is replaced with a search box.
+- `{{home_path}}` is replaced with the path to the home page: `index`, or `README` when there is no `index`, or the page list.
+- `{{root_path}}` is replaced with the path to the directory of the site, such as `./` or `../`.
 - `{{documint_version}}` is replaced with the version of Documint.
+
+The paths are relative to each page, so the links work under any URL:
+
+```html
+<a href="{{home_path}}">Home</a>
+<a href="{{root_path}}_page_list/index.html">Page Index</a>
+<link rel="stylesheet" href="{{root_path}}style.css">
+```
 
 ### Search
 

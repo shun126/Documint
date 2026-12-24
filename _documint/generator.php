@@ -25,9 +25,9 @@ function gather_markdown_info_in_directory(&$pages, $networkBasePath, $fileBaseP
 		}
 		else
 		{
-			// Register .md files.
+			// Register .md files. A sidebar is a part of other pages, not a page.
 			$path_info = pathinfo($path);
-			if (array_key_exists('extension', $path_info) && $path_info['extension'] === 'md')
+			if (array_key_exists('extension', $path_info) && $path_info['extension'] === 'md' && $file !== 'sidebar.md')
 			{
 				try
 				{
@@ -63,6 +63,7 @@ function build_html_from_markdown($pages, $fileBasePath, &$searchEntries)
 {
 	$searchEntries = [];
 	$writtenFiles = [];
+	$homeOutputPath = resolve_home_output_path($pages, $fileBasePath);
 	echo '<table class="table table-hover" width="100%">';
 
 	echo '<thead>';
@@ -97,18 +98,11 @@ function build_html_from_markdown($pages, $fileBasePath, &$searchEntries)
 			{
 				$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputHtmlPath, false);
 			}
-			$html = template($template_file_name, $page->getTitle(), $html, $sidebar_html, render_search_html($outputHtmlPath, $fileBasePath));
+			$html = template($template_file_name, $page->getTitle(), $html, $sidebar_html, render_search_html($outputHtmlPath, $fileBasePath), build_template_paths($outputHtmlPath, $fileBasePath, $homeOutputPath));
 			write_output_file($outputHtmlPath, $html);
-			// Links in a sidebar are checked on the pages that display it, not on its own page.
-			if (basename($page->getFilePath()) !== 'sidebar.md')
-			{
-				register_link_targets($outputHtmlPath, $html);
-			}
+			register_link_targets($outputHtmlPath, $html);
 			$writtenFiles[$outputHtmlPath] = $page->getFilePath();
-			if ($searchEntry !== NULL)
-			{
-				$searchEntries[] = $searchEntry;
-			}
+			$searchEntries[] = $searchEntry;
 		}
 		catch (Throwable $e)
 		{
@@ -147,7 +141,9 @@ function gather_html_file_in_directory(&$urls, $rootUrl, $fileBasePath, $dir)
 		}
 		else
 		{
-			if ($file !== "template.html" && $file !== "sidebar.md")
+			// Earlier versions generated a page from sidebar.md, and the file can still exist.
+			$isSidebar = $file === 'sidebar.html' && is_file($current_dir . 'sidebar.md');
+			if ($file !== 'template.html' && !$isSidebar)
 			{
 				// Register .html files.
 				$path_info = pathinfo($path);
@@ -190,7 +186,8 @@ function generate_page_list_html($pages, $fileBasePath, $networkBasePath)
 	{
 		$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputPath, false);
 	}
-	$html = template($template_file_name, 'List of Pages', $html, $sidebar_html, render_search_html($outputPath, $fileBasePath));
+	$paths = build_template_paths($outputPath, $fileBasePath, resolve_home_output_path($pages, $fileBasePath));
+	$html = template($template_file_name, 'List of Pages', $html, $sidebar_html, render_search_html($outputPath, $fileBasePath), $paths);
 	write_output_file($outputPath, $html);
 
 	echo 'generate <a href="' . $networkBasePath . '/' . DOCUMINT_PAGE_LIST_DIR_NAME . '/index.html">index.html</a></br>';
@@ -207,6 +204,7 @@ function generate_category_pages_html($pages, $fileBasePath, $networkBasePath)
 	$writtenFiles = [];
 	$pageListDirectory = prepare_page_list_directory($fileBasePath);
 	$categories = build_category_page_map($pages);
+	$homeOutputPath = resolve_home_output_path($pages, $fileBasePath);
 
 	foreach ($categories as $category => $category_pages)
 	{
@@ -235,7 +233,7 @@ function generate_category_pages_html($pages, $fileBasePath, $networkBasePath)
 			$body .= '<li><a href="' . $page->getNetworkPath() . '">' . escape_title_html($page->getTitle()) . '</a></li>';
 		}
 		$body .= "</ul>";
-		$html = template($template_file_name, 'Category: ' . $category, $body, $sidebar_html, render_search_html($outputPath, $fileBasePath));
+		$html = template($template_file_name, 'Category: ' . $category, $body, $sidebar_html, render_search_html($outputPath, $fileBasePath), build_template_paths($outputPath, $fileBasePath, $homeOutputPath));
 		write_output_file($outputPath, $html);
 		$writtenFiles[$outputPath] = '';
 
