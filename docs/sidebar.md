@@ -2,6 +2,7 @@
 
 - [Overview](README.md)
 - [Category Workflow](category-workflow.md)
+- [Category Filters](category-filter.md)
 - [Feature Reference](feature-reference.md)
 - [Markdown Basics](markdown-basics.md)
 - [Advanced Features](advanced-features.md)
