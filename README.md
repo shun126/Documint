@@ -1,10 +1,18 @@
 # Documint
-
 Documint is a small PHP-based static site generator for publishing clean web pages from Markdown files.
 
 It scans Markdown files in the project directory, converts them to HTML, applies a template, and generates supporting pages such as a page list, category pages, and a sitemap.
 
 Japanese: [README.ja.md](README.ja.md)
+
+<div align="center">
+<p>
+<a href="https://github.com/shun126/Documint/stargazers"><img src="https://img.shields.io/github/stars/shun126/Documint?style=social"></a>
+<a href="https://github.com/shun126/Documint/blob/main/LICENSE"><img src="https://img.shields.io/github/license/shun126/Documint"></a>
+<a href="https://github.com/shun126/Documint/releases"><img src="https://img.shields.io/github/v/release/shun126/Documint"></a>
+<a href="https://github.com/shun126/Documint/releases"><img src="https://img.shields.io/github/downloads/shun126/Documint/total"></a>
+</p>
+</div>
 
 ## Documentation Demo
 
