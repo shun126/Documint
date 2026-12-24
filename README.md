@@ -1,10 +1,18 @@
 # Documint
-
 Documint is a small PHP-based static site generator for publishing clean web pages from Markdown files.
 
 It scans Markdown files in the project directory, converts them to HTML, applies a template, and generates supporting pages such as a page list, category pages, and a sitemap.
 
 Japanese: [README.ja.md](README.ja.md)
+
+<div align="center">
+<p>
+<a href="https://github.com/shun126/Documint/stargazers"><img src="https://img.shields.io/github/stars/shun126/Documint?style=social"></a>
+<a href="https://github.com/shun126/Documint/blob/main/LICENSE"><img src="https://img.shields.io/github/license/shun126/Documint"></a>
+<a href="https://github.com/shun126/Documint/releases"><img src="https://img.shields.io/github/v/release/shun126/Documint"></a>
+<a href="https://github.com/shun126/Documint/releases"><img src="https://img.shields.io/github/downloads/shun126/Documint/total"></a>
+</p>
+</div>
 
 ## Documentation Demo
 
@@ -106,12 +114,26 @@ The HTML template can use these placeholders:
 {{body}}
 {{sidebar}}
 {{search}}
+{{home_path}}
+{{root_path}}
+{{documint_version}}
 ```
 
 - `{{title}}` is replaced with the page title.
 - `{{body}}` is replaced with the converted Markdown body.
-- `{{sidebar}}` is replaced with the converted `sidebar.md` content.
+- `{{sidebar}}` is replaced with the converted `sidebar.md` content. No page is generated from `sidebar.md`, so it is not in page lists or `sitemap.xml`.
 - `{{search}}` is replaced with a search box.
+- `{{home_path}}` is replaced with the path to the home page: `index`, or `README` when there is no `index`, or the page list.
+- `{{root_path}}` is replaced with the path to the directory of the site, such as `./` or `../`.
+- `{{documint_version}}` is replaced with the version of Documint.
+
+The paths are relative to each page, so the links work under any URL:
+
+```html
+<a href="{{home_path}}">Home</a>
+<a href="{{root_path}}_page_list/index.html">Page Index</a>
+<link rel="stylesheet" href="{{root_path}}style.css">
+```
 
 ### Search
 
@@ -137,11 +159,14 @@ Use `{{title Page Title}}` to set the page title explicitly.
 {{title Getting Started}}
 ```
 
+When it is omitted, the title is the text of the first level-one heading, without Markdown and badges, or the file name.
+
 Use `{{output_extension php}}` to change the generated file extension for an
 individual Markdown page. A leading dot is optional, and the value may contain
 ASCII letters and numbers only. When omitted, the extension is `html`.
 The value `md` is rejected to protect the Markdown source. The output path
-`sitemap.xml` is reserved for the generated sitemap.
+`sitemap.xml` is reserved for the generated sitemap, and `template.html` for the
+HTML template.
 
 ```text
 {{title Dynamic Page}}

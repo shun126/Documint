@@ -153,9 +153,9 @@ function find_outdated_generated_files($previousFiles, $pages, $fileBasePath, $u
 			continue;
 		}
 
-		// Keep the output of pages that could not be read in this run.
+		// Keep the output of pages that could not be read in this run. A sidebar is not a page.
 		$source = $entry['source'];
-		if ($source === '' ? generation_error_occurred() : (!isset($currentSources[$source]) && is_file($fileBasePath . DIRECTORY_SEPARATOR . $source)))
+		if ($source === '' ? generation_error_occurred() : (!isset($currentSources[$source]) && basename($source) !== 'sidebar.md' && is_file($fileBasePath . DIRECTORY_SEPARATOR . $source)))
 		{
 			continue;
 		}

@@ -118,8 +118,45 @@ try
 	put('guide/setup.md', "# Setup\n\n{{html}}\n");
 	$result = generate();
 	check($result['code'] === 1 && !has($result['output'], 'Linked heading'), 'links to a failed page are not reported', $result);
-	foreach (['anchors.md', 'sidebar.md', 'guide/setup.md', 'guide/dynamic.md', 'anchors.html', 'sidebar.html', 'guide/setup.html', 'guide/dynamic.php'] as $name)
+	foreach (['anchors.md', 'sidebar.md', 'guide/setup.md', 'guide/dynamic.md', 'anchors.html', 'guide/setup.html', 'guide/dynamic.php'] as $name)
 		unlink($testRoot . '/' . $name);
+
+	// Every link opens a generated file, including the links of tags in a sidebar.
+	$files = [
+		'sidebar.md' => "{{category All}}\n\n{{category_list size=4, All}}\n\n{{page_list}}\n\n[page](guide/page.md) [list](_page_list/index.html)\n",
+		'part/sidebar.md' => "{{category All}}\n\n{{category_list match=all, All}}\n\n[up](../index.md) [list](../_page_list/index.html)\n",
+		'part/deep/page.md' => "# Deep\n\n{{category All, Deep}}\n\n{{category_list}}\n",
+		'part/other.md' => "# Other\n\n{{category All}}\n\n[deep](deep/page.md) [root](/part/deep/page.md)\n",
+	];
+	foreach ($files as $name => $contents)
+		put($name, $contents);
+	$result = generate('--strict');
+	check($result['code'] === 0, 'tags in a sidebar produce no warnings', $result);
+	$count = 0;
+	foreach (['*.html', 'guide/*.html', 'part/*.html', 'part/deep/*.html', '_page_list/*.html'] as $pattern)
+	{
+		foreach (glob($testRoot . '/' . $pattern) as $path)
+		{
+			// This includes the navigation of the default template.
+			$html = (string)file_get_contents($path);
+			check(!has($html, 'href="/"') && !has($html, 'href="/index.html"') && has($html, 'index.html">Home</a>'), 'navigation is relative', ['output' => $html, 'sitemap' => '']);
+			preg_match_all('/<a [^>]*?href="([^"#?:]+)["#?]/', $html, $matches);
+			foreach ($matches[1] as $link)
+			{
+				$target = strpos($link, '/docs/') === 0 ? $testRoot . substr($link, 5) : dirname($path) . '/' . $link;
+				check(is_file(rawurldecode($target)), 'link in ' . substr($path, strlen($testRoot)) . ' opens a file: ' . $link);
+				$count += 1;
+			}
+		}
+	}
+	check($count > 50, 'links are checked: ' . $count);
+	foreach (array_keys($files) as $name)
+		unlink($testRoot . '/' . $name);
+	check(!exists('sidebar.html') && !exists('part/sidebar.html'), 'a sidebar is not a page', $result);
+	foreach (['part/deep/page.html', 'part/other.html'] as $name)
+		unlink($testRoot . '/' . $name);
+	foreach (glob($testRoot . '/_page_list/category-*.html') as $path)
+		unlink($path);
 
 	// Outdated files are reported and leave the sitemap, but handwritten HTML stays.
 	put('old.md', "# Old\n\n{{category Temporary}}\n");
@@ -150,10 +187,20 @@ try
 	check(has($result['output'], 'not deleted because generation reported an error') && !has($result['output'], 'page.html Outdated'), 'failed page is not outdated', $result);
 	put('guide/page.md', "# Page\n\n[home](../index.md)\n");
 
+	// A page that an earlier version generated from a sidebar is outdated.
+	put('sidebar.md', "#### Menu\n");
+	put('sidebar.html', "<p>old sidebar</p>\n");
+	$recordPath = $testRoot . '/_page_list/.generated-files.json';
+	$record = json_decode((string)file_get_contents($recordPath), true);
+	$record['files']['sidebar.html'] = ['source' => 'sidebar.md', 'sha256' => hash_file('sha256', $testRoot . '/sidebar.html')];
+	put('_page_list/.generated-files.json', json_encode($record));
+	$result = generate();
+	check(has($result['output'], 'sidebar.html Outdated generated file') && !has($result['sitemap'], 'sidebar.html'), 'old page of a sidebar is reported', $result);
+
 	// Only recorded files with unchanged content are deleted.
 	$result = generate('--clean --strict');
 	check($result['code'] === 0, 'cleanup leaves no warnings', $result);
-	check(!exists('old.html') && !exists('script.php') && !is_file($categoryPages[0]), 'outdated files are deleted', $result);
+	check(!exists('old.html') && !exists('script.php') && !exists('sidebar.html') && !is_file($categoryPages[0]), 'outdated files are deleted', $result);
 	check(exists('handwritten.html') && exists('guide/edited.html') && exists('guide/page.html') && exists('index.html'), 'other files are kept', $result);
 
 	// A page name can be reused by handwritten HTML.

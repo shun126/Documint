@@ -8,62 +8,52 @@ function gather_markdown_info_in_directory(&$pages, $networkBasePath, $fileBaseP
 {
 	$current_dir = $fileBasePath . $dir . DIRECTORY_SEPARATOR;
 
-	if ($dh = opendir($current_dir))
+	foreach (list_directory($current_dir) as $file)
 	{
-		while (($file = readdir($dh)) !== false)
+		$path = $current_dir . $file;
+		if (is_dir($path))
 		{
-			if ($file === '.' || $file === '..')
-				continue;
-
-			$path = $current_dir . $file;
-			if (is_dir($path))
+			// Ignore directories whose names begin with . or _, and rs-vendor.
+			if (
+				$file !== '' &&
+				$file !== 'rs-vendor' &&
+				$file[0] !== '.' &&
+				$file[0] !== '_' )
 			{
-				/*
-                 * Ignore directories whose names begin with . or _.
-                 * Ignore rs-vendor as well.
-				 */
-				if (
-					$file !== '' &&
-					$file !== 'rs-vendor' &&
-					$file[0] !== '.' &&
-					$file[0] !== '_' )
-				{
-					gather_markdown_info_in_directory($pages, $networkBasePath, $fileBasePath, $dir . DIRECTORY_SEPARATOR . $file, $mode);
-				}
+				gather_markdown_info_in_directory($pages, $networkBasePath, $fileBasePath, $dir . DIRECTORY_SEPARATOR . $file, $mode);
 			}
-			else
+		}
+		else
+		{
+			// Register .md files. A sidebar is a part of other pages, not a page.
+			$path_info = pathinfo($path);
+			if (array_key_exists('extension', $path_info) && $path_info['extension'] === 'md' && $file !== 'sidebar.md')
 			{
-                // Register .md files.
-				$path_info = pathinfo($path);
-				if (array_key_exists('extension', $path_info) && $path_info['extension'] === 'md')
+				try
 				{
-					try
+					$outputExtension = get_output_extension_from_markdown($path);
+					$outputFileName = $path_info['filename'] . '.' . $outputExtension;
+					if ($mode === 'readme-index' && $file === 'README.md')
 					{
-						$outputExtension = get_output_extension_from_markdown($path);
-						$outputFileName = $path_info['filename'] . '.' . $outputExtension;
-						if ($mode === 'readme-index' && $file === 'README.md')
-						{
-							$outputFileName = 'index.' . $outputExtension;
-						}
-						$outputFilePath = $path_info['dirname'] . DIRECTORY_SEPARATOR . $outputFileName;
-						// The base path is already part of a URL, so encode only the file path.
-						$network_path = $networkBasePath . encode_url_path($dir . '/' . $outputFileName);
-						$title = get_title_from_markdown($path);
-						$categories = get_categories_from_markdown($path);
-						$sourceRelativePath = str_replace('\\', '/', $dir . '/' . $file);
-						$pages[] = new PageInfomation($title, $network_path, $path, $outputFilePath, $categories, $sourceRelativePath);
+						$outputFileName = 'index.' . $outputExtension;
 					}
-					catch (Throwable $e)
-					{
-						display_generation_error($e);
-					}
+					$outputFilePath = $path_info['dirname'] . DIRECTORY_SEPARATOR . $outputFileName;
+					// The base path is already part of a URL, so encode only the file path.
+					$network_path = $networkBasePath . encode_url_path($dir . '/' . $outputFileName);
+					$title = get_title_from_markdown($path);
+					$categories = get_categories_from_markdown($path);
+					$sourceRelativePath = str_replace('\\', '/', $dir . '/' . $file);
+					$pages[] = new PageInfomation($title, $network_path, $path, $outputFilePath, $categories, $sourceRelativePath);
+				}
+				catch (Throwable $e)
+				{
+					display_generation_error($e);
 				}
 			}
 		}
-
-		closedir($dh);
 	}
 }
+
 /**
  * Build HTML files from gathered Markdown page information.
  * @param $searchEntries  Receives the search index entry of each written page.
@@ -73,6 +63,7 @@ function build_html_from_markdown($pages, $fileBasePath, &$searchEntries)
 {
 	$searchEntries = [];
 	$writtenFiles = [];
+	$homeOutputPath = resolve_home_output_path($pages, $fileBasePath);
 	echo '<table class="table table-hover" width="100%">';
 
 	echo '<thead>';
@@ -107,18 +98,11 @@ function build_html_from_markdown($pages, $fileBasePath, &$searchEntries)
 			{
 				$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputHtmlPath, false);
 			}
-			$html = template($template_file_name, $page->getTitle(), $html, $sidebar_html, render_search_html($outputHtmlPath, $fileBasePath));
+			$html = template($template_file_name, $page->getTitle(), $html, $sidebar_html, render_search_html($outputHtmlPath, $fileBasePath), build_template_paths($outputHtmlPath, $fileBasePath, $homeOutputPath));
 			write_output_file($outputHtmlPath, $html);
-			// Links in a sidebar are checked on the pages that display it, not on its own page.
-			if (basename($page->getFilePath()) !== 'sidebar.md')
-			{
-				register_link_targets($outputHtmlPath, $html);
-			}
+			register_link_targets($outputHtmlPath, $html);
 			$writtenFiles[$outputHtmlPath] = $page->getFilePath();
-			if ($searchEntry !== NULL)
-			{
-				$searchEntries[] = $searchEntry;
-			}
+			$searchEntries[] = $searchEntry;
 		}
 		catch (Throwable $e)
 		{
@@ -140,48 +124,39 @@ function gather_html_file_in_directory(&$urls, $rootUrl, $fileBasePath, $dir)
 {
 	$current_dir = $fileBasePath . $dir . DIRECTORY_SEPARATOR;
 
-	if ($dh = opendir($current_dir))
+	foreach (list_directory($current_dir) as $file)
 	{
-		while (($file = readdir($dh)) !== false)
+		$path = $current_dir . $file;
+		if (is_dir($path))
 		{
-			if ($file === '.' || $file === '..')
-				continue;
-
-			$path = $current_dir . $file;
-			if (is_dir($path))
+			// Ignore directories whose names begin with . or _, and rs-vendor.
+			if (
+				$file !== '' &&
+				$file !== 'rs-vendor' &&
+				$file[0] !== '.' &&
+				$file[0] !== '_' )
 			{
-				/*
-                 * Ignore directories whose names begin with . or _.
-                 * Ignore rs-vendor as well.
-				 */
-				if (
-					$file !== '' &&
-					$file !== 'rs-vendor' &&
-					$file[0] !== '.' &&
-					$file[0] !== '_' )
-				{
-					gather_html_file_in_directory($urls, $rootUrl, $fileBasePath, $dir . DIRECTORY_SEPARATOR . $file);
-				}
+				gather_html_file_in_directory($urls, $rootUrl, $fileBasePath, $dir . DIRECTORY_SEPARATOR . $file);
 			}
-			else
+		}
+		else
+		{
+			// Earlier versions generated a page from sidebar.md, and the file can still exist.
+			$isSidebar = $file === 'sidebar.html' && is_file($current_dir . 'sidebar.md');
+			if ($file !== 'template.html' && !$isSidebar)
 			{
-				if ($file !== "template.html" && $file !== "sidebar.md")
+				// Register .html files.
+				$path_info = pathinfo($path);
+				if (array_key_exists('extension', $path_info))
 				{
-                    // Register .html files.
-					$path_info = pathinfo($path);
-					if (array_key_exists('extension', $path_info))
+					$extension = $path_info['extension'];
+					if ($extension === 'html' || $extension === 'htm')
 					{
-						$extension = $path_info['extension'];
-						if ($extension === 'html' || $extension === 'htm')
-						{
-							$urls[] = $rootUrl . encode_url_path($dir . '/' . $path_info['basename']);
-						}
+						$urls[] = $rootUrl . encode_url_path($dir . '/' . $path_info['basename']);
 					}
 				}
 			}
 		}
-
-		closedir($dh);
 	}
 }
 
@@ -198,11 +173,12 @@ function generate_page_list_html($pages, $fileBasePath, $networkBasePath)
 	$pageListDirectory = prepare_page_list_directory($fileBasePath);
 	$outputPath = $pageListDirectory . DIRECTORY_SEPARATOR . 'index.html';
 
-	$html = "<h1>List of Pages</h1>";
+	$html = "<h1>List of Pages</h1><ul>";
 	foreach ($pages as $page)
 	{
 		$html .= '<li><a href="' . $page->getNetworkPath() . '">' . escape_title_html($page->getTitle()) . '</a></li>';
 	}
+	$html .= '</ul>';
 
 	$sidebar_markdown_file_name = resolve_sidebar_path($fileBasePath);
 	$sidebar_html = '';
@@ -210,7 +186,8 @@ function generate_page_list_html($pages, $fileBasePath, $networkBasePath)
 	{
 		$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputPath, false);
 	}
-	$html = template($template_file_name, 'List of Pages', $html, $sidebar_html, render_search_html($outputPath, $fileBasePath));
+	$paths = build_template_paths($outputPath, $fileBasePath, resolve_home_output_path($pages, $fileBasePath));
+	$html = template($template_file_name, 'List of Pages', $html, $sidebar_html, render_search_html($outputPath, $fileBasePath), $paths);
 	write_output_file($outputPath, $html);
 
 	echo 'generate <a href="' . $networkBasePath . '/' . DOCUMINT_PAGE_LIST_DIR_NAME . '/index.html">index.html</a></br>';
@@ -227,6 +204,7 @@ function generate_category_pages_html($pages, $fileBasePath, $networkBasePath)
 	$writtenFiles = [];
 	$pageListDirectory = prepare_page_list_directory($fileBasePath);
 	$categories = build_category_page_map($pages);
+	$homeOutputPath = resolve_home_output_path($pages, $fileBasePath);
 
 	foreach ($categories as $category => $category_pages)
 	{
@@ -255,7 +233,7 @@ function generate_category_pages_html($pages, $fileBasePath, $networkBasePath)
 			$body .= '<li><a href="' . $page->getNetworkPath() . '">' . escape_title_html($page->getTitle()) . '</a></li>';
 		}
 		$body .= "</ul>";
-		$html = template($template_file_name, 'Category: ' . $category, $body, $sidebar_html, render_search_html($outputPath, $fileBasePath));
+		$html = template($template_file_name, 'Category: ' . $category, $body, $sidebar_html, render_search_html($outputPath, $fileBasePath), build_template_paths($outputPath, $fileBasePath, $homeOutputPath));
 		write_output_file($outputPath, $html);
 		$writtenFiles[$outputPath] = '';
 
@@ -295,6 +273,10 @@ function validate_unique_page_output_paths($pages, $fileBasePath = NULL)
 		if ($outputKey === $reservedSitemapPath)
 		{
 			throw new RuntimeException("Page output is reserved for the generated sitemap. '" . $page->getFilePath() . "' outputs to '" . $page->getOutputFilePath() . "'.");
+		}
+		if (basename($outputKey) === 'template.html')
+		{
+			throw new RuntimeException("Page output is reserved for the HTML template. Rename the Markdown file. '" . $page->getFilePath() . "' outputs to '" . $page->getOutputFilePath() . "'.");
 		}
 		if ($outputKey === strtolower(normalize_file_path($page->getFilePath())))
 		{

@@ -6,6 +6,14 @@ define('DOCUMINT_SESSION_CREDENTIAL_KEY', 'documint_credential_fingerprint');
 define('DOCUMINT_SESSION_CSRF_KEY', 'documint_csrf_token');
 
 /*
+Return true for an HTTPS request. Some servers set a value other than "on".
+*/
+function is_https_request()
+{
+	return !empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off';
+}
+
+/*
 Start the short-lived web session before any HTML is written.
 */
 function initialize_documint_web_session()
@@ -15,7 +23,7 @@ function initialize_documint_web_session()
 		return;
 	}
 
-	$secure = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on';
+	$secure = is_https_request();
 	ini_set('session.use_strict_mode', '1');
 	ini_set('session.cookie_httponly', '1');
 	ini_set('session.cookie_samesite', 'Strict');
@@ -88,7 +96,16 @@ function is_web_generation_authenticated()
 		return false;
 	}
 
-	if (!hash_equals(get_documint_credential_fingerprint(), (string)$_SESSION[DOCUMINT_SESSION_CREDENTIAL_KEY]))
+	try
+	{
+		$fingerprint = get_documint_credential_fingerprint();
+	}
+	catch (RuntimeException $e)
+	{
+		// The configuration file was removed after the login. The next generation reports it.
+		return false;
+	}
+	if (!hash_equals($fingerprint, (string)$_SESSION[DOCUMINT_SESSION_CREDENTIAL_KEY]))
 	{
 		clear_web_generation_authentication();
 		return false;

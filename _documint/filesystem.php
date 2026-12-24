@@ -36,6 +36,27 @@ function build_relative_link_path($fromFilePath, $toFilePath)
 }
 
 /*
+List the names in a directory in the same order on every system.
+Numbers in names are compared by value, so "2" is before "10".
+*/
+function list_directory($path)
+{
+	$names = scandir($path);
+	if ($names === false)
+	{
+		return [];
+	}
+
+	$names = array_values(array_diff($names, ['.', '..']));
+	usort($names, function($a, $b)
+	{
+		$order = strnatcasecmp($a, $b);
+		return $order !== 0 ? $order : strcmp($a, $b);
+	});
+	return $names;
+}
+
+/*
 Encode a file path for use in a URL. Slashes are kept.
 */
 function encode_url_path($path)
@@ -81,6 +102,7 @@ function normalize_file_path($path)
 
 	return $prefix . implode('/', $parts);
 }
+
 /*
 Prepare the _page_list directory.
 */
@@ -100,7 +122,6 @@ function prepare_page_list_directory($fileBasePath)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-/**
 /**
  * Validate a required input file before reading it.
  */
@@ -183,7 +204,8 @@ function write_output_file($path, $contents)
 function recursive_resolve_template_path($path)
 {
 	$template_file_name = $path . DIRECTORY_SEPARATOR . 'template.html';
-	if (file_exists($template_file_name) == true)
+	// A server can forbid access to directories above the site, so ignore that warning.
+	if (@file_exists($template_file_name) == true)
 		return $template_file_name;
 
 	$parent_path = dirname($path);
@@ -216,7 +238,8 @@ function resolve_template_path($path)
 function recursive_resolve_sidebar_path($path)
 {
 	$sidebar_file_name = $path . DIRECTORY_SEPARATOR . 'sidebar.md';
-	if (file_exists($sidebar_file_name) == true)
+	// A server can forbid access to directories above the site, so ignore that warning.
+	if (@file_exists($sidebar_file_name) == true)
 		return $sidebar_file_name;
 
 	$parent_path = dirname($path);

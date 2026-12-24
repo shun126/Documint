@@ -16,7 +16,7 @@ Use `{{title ...}}` to set the generated HTML title and page-list title.
 {{title Feature Reference}}
 ```
 
-If the title tag is omitted, Documint uses the first `# Heading`.
+If the title tag is omitted, Documint uses the text of the first `# Heading`, without Markdown and badges.
 
 ## Heading Links and Table of Contents
 
@@ -100,7 +100,7 @@ Documint also generates the full list at `_page_list/index.html`.
 
 ## Sidebar
 
-The sidebar is loaded from the nearest `sidebar.md`. This site includes `docs/sidebar.md`, so pages under `docs/` use that sidebar.
+The sidebar is loaded from the nearest `sidebar.md`. This site includes `docs/sidebar.md`, so pages under `docs/` use that sidebar. A sidebar is not a page, so it is not in page lists.
 
 ## Mermaid
 

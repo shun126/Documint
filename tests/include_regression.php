@@ -94,6 +94,11 @@ try
 	file_put_contents($testRoot . '/page.md', "Write `{{{ my-part.txt }}}` to include a file.\n");
 	expect_contains('<code>{{{ my-part.txt }}}</code>', parse_md($testRoot . '/page.md', []), 'an include tag in inline code is not processed');
 
+	// The file has no line break at its end, but the next line is still a heading.
+	file_put_contents($testRoot . '/part.md', 'included **bold**');
+	file_put_contents($testRoot . '/page.md', "{{{ part.md }}}\n## Next\n");
+	expect_contains("<p>included <strong>bold</strong></p>\n<h2 id=\"next\">Next</h2>", parse_md($testRoot . '/page.md', []), 'line after an included file');
+
 	// Two braces are plain text, even when a file with that name exists.
 	file_put_contents($testRoot . '/page.md', "Hello {{ user.name }} world\n\n{{ part.md }}\n");
 	$html = parse_md($testRoot . '/page.md', []);
