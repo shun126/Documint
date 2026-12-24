@@ -84,6 +84,26 @@ class Markdown extends Parsedown
 		{
 			$Block['element']['handler']['argument'] = strip_heading_closing_marker($text);
 		}
+		return $this->markHeading($Block);
+	}
+
+	/**
+	 * Override handling of headings that are underlined with "===" or "---".
+	 */
+	protected function blockSetextHeader($Line, ?array $Block = null)
+	{
+		return $this->markHeading(parent::blockSetextHeader($Line, $Block));
+	}
+
+	/**
+	 * Mark a heading so that complete_headings() can assign its ID.
+	 */
+	private function markHeading($Block)
+	{
+		if ($Block)
+		{
+			$Block['element']['attributes']['data-documint-heading'] = '';
+		}
 		return $Block;
 	}
 
@@ -106,6 +126,38 @@ class Markdown extends Parsedown
 			}
 		}
 		return $Excerpt ;
+	}
+
+	/**
+	 * Convert the Markdown parts of one page, which are separated by diagrams or raw HTML.
+	 * A definition such as "[guide]: setup.md" can be used in every part. A part uses its
+	 * own definition first, so parts can use the same name for different links.
+	 * @return array HTML of each part.
+	 */
+	public function convertParts($sources)
+	{
+		$elements = [];
+		$definitions = [];
+		foreach ($sources as $index => $source)
+		{
+			// Only blocks are parsed here. Links are resolved when the elements are rendered.
+			$elements[$index] = $this->textElements($source);
+			$definitions[$index] = isset($this->DefinitionData['Reference']) ? $this->DefinitionData['Reference'] : [];
+		}
+
+		$pageDefinitions = [];
+		foreach ($definitions as $partDefinitions)
+		{
+			$pageDefinitions += $partDefinitions;
+		}
+
+		$html = [];
+		foreach ($elements as $index => $partElements)
+		{
+			$this->DefinitionData = ['Reference' => $definitions[$index] + $pageDefinitions];
+			$html[$index] = trim($this->elements($partElements), "\n");
+		}
+		return $html;
 	}
 };
 
@@ -368,13 +420,20 @@ function mermaid($file, &$lineNumber)
 
 ////////////////////////////////////////////////////////////////////////////////
 /**
- * Convert Markdown to HTML.
+ * Convert the parts of a page to HTML.
+ * @param array $parts List of ['markdown' => Markdown text, 'html' => HTML that follows it].
  */
-function markdown_to_html($source, $sourcePath = NULL, $outputPath = NULL, $pages = [])
+function convert_page_parts($parts, $sourcePath = NULL, $outputPath = NULL, $pages = [])
 {
 	$markdown = new Markdown($sourcePath, $outputPath, $pages);
 	$markdown->setMarkupEscaped(false);
-	return $markdown->text($source);
+
+	$html = '';
+	foreach ($markdown->convertParts(array_column($parts, 'markdown')) as $index => $markdownHtml)
+	{
+		$html .= $markdownHtml . $parts[$index]['html'];
+	}
+	return $html;
 }
 
 $parseWarnings = [];
@@ -578,13 +637,19 @@ function update_markdown_fence($line, &$fence)
 	return true;
 }
 
-function parse_md($path, $pages, $outputPath = NULL)
+function parse_md($path, $pages, $outputPath = NULL, $addHeadingIds = true)
 {
 	$markdown = open_input_file($path, 'Markdown file');
 
-	$head = '';
+	$parts = [];
 	$body = '';
 	$html = '';
+	// Finish the current Markdown part, and add HTML that Markdown must not change.
+	$addHtml = function($addedHtml) use (&$parts, &$body)
+	{
+		$parts[] = ['markdown' => $body, 'html' => $addedHtml];
+		$body = '';
+	};
 	$lineNumber = 0;
 	$htmlBlockStartLine = 0;
 	$inHtmlBlock = false;
@@ -597,7 +662,7 @@ function parse_md($path, $pages, $outputPath = NULL)
 		{
 			if ($token === '{{/html}}')
 			{
-				$head .= $html;
+				$addHtml($html);
 				$html = '';
 				$inHtmlBlock = false;
 			}
@@ -618,8 +683,6 @@ function parse_md($path, $pages, $outputPath = NULL)
 		}
 		else if ($token === '{{html}}')
 		{
-			$head .= markdown_to_html($body, $path, $outputPath, $pages);
-			$body = '';
 			$html = '';
 			$htmlBlockStartLine = $lineNumber;
 			$inHtmlBlock = true;
@@ -642,6 +705,22 @@ function parse_md($path, $pages, $outputPath = NULL)
 			}
 			$body .= "\n";
 			unset($page);
+		}
+		else if (preg_match('/^\{\{toc(?:\s+(.+))?\}\}$/u', $token, $match))
+		{
+			$levels = parse_toc_levels(isset($match[1]) ? $match[1] : '');
+			if ($levels === NULL)
+			{
+				register_parse_warning($path, $lineNumber, "Invalid heading levels in a table of contents. Use a range such as {{toc 2-4}}. '" . $token . "'");
+			}
+			else if (!$addHeadingIds)
+			{
+				register_parse_warning($path, $lineNumber, "A table of contents is not available in the sidebar. '" . $token . "'");
+			}
+			else
+			{
+				$addHtml(create_toc_placeholder($levels));
+			}
 		}
 		else if (preg_match('/^\{\{category_list(?:\s+(.+))?\}\}$/u', $token, $match))
 		{
@@ -670,27 +749,19 @@ function parse_md($path, $pages, $outputPath = NULL)
 		}
 		else if ($token === "```source")
 		{
-			$head .= markdown_to_html($body, $path, $outputPath, $pages);
-			$head .= source($markdown, $lineNumber);
-			$body = '';
+			$addHtml(source($markdown, $lineNumber));
 		}
 		else if ($token === "```mermaid")
 		{
-			$head .= markdown_to_html($body, $path, $outputPath, $pages);
-			$head .= mermaid($markdown, $lineNumber);
-			$body = '';
+			$addHtml(mermaid($markdown, $lineNumber));
 		}
 		else if ($token === "```plantuml")
 		{
-			$head .= markdown_to_html($body, $path, $outputPath, $pages);
-			$head .= plantuml($markdown, "```", $lineNumber);
-			$body = '';
+			$addHtml(plantuml($markdown, "```", $lineNumber));
 		}
 		else if ($token === "@startuml")
 		{
-			$head .= markdown_to_html($body, $path, $outputPath, $pages);
-			$head .= plantuml($markdown, "@enduml", $lineNumber);
-			$body = '';
+			$addHtml(plantuml($markdown, "@enduml", $lineNumber));
 		}
 		else if (update_markdown_fence($line, $fence))
 		{
@@ -725,16 +796,12 @@ function parse_md($path, $pages, $outputPath = NULL)
 					// html
 					if ($extension === 'html' || $extension === 'htm')
 					{
-						$head .= markdown_to_html($body, $path, $outputPath, $pages);
-						$head .= $inner_contents;
-						$body = '';
+						$addHtml($inner_contents);
 					}
 					// plantuml
 					else if ($extension === 'pu')
 					{
-						$head .= markdown_to_html($body, $path, $outputPath, $pages);
-						$head .= render_plantuml($inner_contents);
-						$body = '';
+						$addHtml(render_plantuml($inner_contents));
 					}
 					// markdown
 					else
@@ -762,7 +829,8 @@ function parse_md($path, $pages, $outputPath = NULL)
 		throw new RuntimeException("Unclosed {{html}} block. '" . $path . "' line " . $htmlBlockStartLine);
 	}
 
-	return $head . markdown_to_html($body, $path, $outputPath, $pages);
+	$addHtml('');
+	return complete_headings(convert_page_parts($parts, $path, $outputPath, $pages), $addHeadingIds);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
