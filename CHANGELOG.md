@@ -32,6 +32,8 @@
 - Fixed page titles that contain `&`, `<`, `>`, `[`, or `]` in generated pages and page lists.
 - Fixed category names that contain characters such as `<`, `[`, `#`, or `_` in category links and category lists.
 - Fixed links in page lists and category lists, and URLs in `sitemap.xml`, for file names that contain spaces or symbols such as `&`, `#`, and `(`.
+- Fixed templates that have two or more different tags on one line, such as `{{body}}` and `{{sidebar}}`. Only the first tag was replaced.
+- Fixed the last line of Markdown files and templates when it is only `0` without a line break. The line was removed.
 - Fixed the first line of Markdown files, templates, and included files that start with a UTF-8 byte order mark.
 
 ### Development

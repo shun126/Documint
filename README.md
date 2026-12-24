@@ -106,12 +106,14 @@ The HTML template can use these placeholders:
 {{body}}
 {{sidebar}}
 {{search}}
+{{documint_version}}
 ```
 
 - `{{title}}` is replaced with the page title.
 - `{{body}}` is replaced with the converted Markdown body.
 - `{{sidebar}}` is replaced with the converted `sidebar.md` content.
 - `{{search}}` is replaced with a search box.
+- `{{documint_version}}` is replaced with the version of Documint.
 
 ### Search
 

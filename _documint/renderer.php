@@ -35,37 +35,21 @@ function escape_title_markdown($title)
  */
 function template($filename, $title, $body, $sidebar_html, $search_html = '')
 {
-	$html = '';
 	$fh = open_input_file($filename, 'Template file');
-	while (($line = fgets($fh)))
-	{
-		if(preg_match('/{{[a-z_]+}}/u', $line, $match))
-		{
-			if ('{{title}}' === $match[0])
-			{
-				$line = str_replace('{{title}}', escape_title_html($title), $line);
-			}
-			else if ('{{body}}' === $match[0])
-			{
-				$line = str_replace('{{body}}', $body, $line);
-			}
-			else if ('{{sidebar}}' === $match[0])
-			{
-				$line = str_replace('{{sidebar}}', $sidebar_html, $line);
-			}
-			else if ('{{search}}' === $match[0])
-			{
-				$line = str_replace('{{search}}', $search_html, $line);
-			}
-			else if ('{{documint_version}}' === $match[0])
-			{
-				$line = str_replace('{{documint_version}}', DOCUMINT_VERSION, $line);
-			}
-		}
-
-		$html .= $line;
-	}
+	$html = stream_get_contents($fh);
 	fclose($fh);
-	return $html;
+	if ($html === false)
+	{
+		throw new RuntimeException("Template file cannot be read. '" . $filename . "'");
+	}
+
+	// Replace all tags at the same time, because the page can contain the text of a tag, such as in code.
+	return strtr($html, [
+		'{{title}}' => escape_title_html($title),
+		'{{body}}' => $body,
+		'{{sidebar}}' => $sidebar_html,
+		'{{search}}' => $search_html,
+		'{{documint_version}}' => DOCUMINT_VERSION,
+	]);
 }
 
