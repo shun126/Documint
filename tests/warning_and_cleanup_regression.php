@@ -89,6 +89,38 @@ try
 	unlink($testRoot . '/links.md');
 	unlink($testRoot . '/links.html');
 
+	// Links to headings are checked against the complete pages.
+	put('guide/setup.md', "# Setup\n\n[install](#install) [back](../index.md#home) [template](#documint-top)\n\n## Install\n\n## インストール手順\n\n## Install\n\n<a id=raw></a><a name=\"old\"></a>\n\n{{html}}\n<script>for (let i = 0; i<n; i++) { /* don't */ }</script>\n<p id=\"after-script\"></p>\n{{/html}}\n");
+	put('guide/dynamic.md', "{{output_extension php}}\n# Dynamic\n\n[unknown](#unknown)\n");
+	put('sidebar.md', "#### Menu\n\n[setup](guide/setup.md#install) [footer](#documint-footer) [on one page](#install-1)\n");
+	put('anchors.md', "# Anchors\n\n" . implode("\n", ['[a](guide/setup.md#install)', '[b](/guide/setup.md#install-1)', '[c](guide/setup.md#インストール手順)', '[d](guide/setup.md#' . rawurlencode('インストール手順') . ')',
+		'[e](guide/setup.md#raw)', '[f](guide/setup.md#old)', '[g](guide/setup.md#after-script)', '[h](guide/setup.md#)', '[i](guide/setup.md#TOP)', '[j](#)', '[k](#anchors)', '[l](guide/dynamic.md#unknown)',
+		'[m](guide/setup.md#install:~:text=word)', '[n](#:~:text=word)', '[q](#%74op)', '[o](https://example.com/#none)', '`[p](#code)`']) . "\n");
+	$result = generate('--strict');
+	check($result['code'] === 0 && !has($result['output'], 'WARNING'), 'valid links to headings pass in strict mode', $result);
+
+	put('sidebar.md', "#### Menu\n\n[typo](guide/setup.md#instal) [no ID](#menu)\n");
+	put('anchors.md', "# Anchors\n\n[a](guide/setup.md#instal)\n[b](/guide/setup.md#none)\n[c](guide/setup.md#Install)\n[d](#nothing) [e](guide/setup.md#%E3%81%82)\n[f][ref] [g](missing.md#none)\n\n```text\n[h](#fence)\n```\n\n[ref]: guide/setup.md#reference\n[i](guide/setup.md#instal \"title\")\n");
+	$result = generate();
+	check($result['code'] === 0, 'broken links to headings do not fail by default', $result);
+	$warnings = ["sidebar.md:3 Linked heading not found. 'guide/setup.md#instal'", "sidebar.md:3 Linked heading not found. '#menu'", "anchors.md:3 Linked heading not found. 'guide/setup.md#instal'",
+		"anchors.md:4 Linked heading not found. '/guide/setup.md#none'", "anchors.md:5 Linked heading not found. 'guide/setup.md#Install'", "anchors.md:6 Linked heading not found. '#nothing'",
+		"anchors.md:6 Linked heading not found. 'guide/setup.md#%E3%81%82'", "anchors.md:7 Linked Markdown file not found. 'missing.md#none'", "anchors.md:13 Linked heading not found. 'guide/setup.md#reference'",
+		"anchors.md:14 Linked heading not found. 'guide/setup.md#instal'"];
+	foreach ($warnings as $warning)
+		check(has($result['output'], $warning), 'broken link to a heading is reported: ' . $warning, $result);
+	check(substr_count($result['output'], 'WARNING:') === count($warnings), 'each broken link to a heading is reported once', $result);
+	check(generate('--strict')['code'] === 1, 'strict mode fails when a heading is missing');
+
+	// The headings of a page that could not be generated are unknown.
+	put('anchors.md', "# Anchors\n\n[a](guide/setup.md#none)\n");
+	put('sidebar.md', "#### Menu\n");
+	put('guide/setup.md', "# Setup\n\n{{html}}\n");
+	$result = generate();
+	check($result['code'] === 1 && !has($result['output'], 'Linked heading'), 'links to a failed page are not reported', $result);
+	foreach (['anchors.md', 'sidebar.md', 'guide/setup.md', 'guide/dynamic.md', 'anchors.html', 'sidebar.html', 'guide/setup.html', 'guide/dynamic.php'] as $name)
+		unlink($testRoot . '/' . $name);
+
 	// Outdated files are reported and leave the sitemap, but handwritten HTML stays.
 	put('old.md', "# Old\n\n{{category Temporary}}\n");
 	put('guide/edited.md', "# Edited\n");
