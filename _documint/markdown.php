@@ -817,7 +817,8 @@ function parse_md($path, $pages, $outputPath = NULL, $addHeadingIds = true)
 			$args = parse_category_list_arguments(isset($match[1]) ? $match[1] : '');
 			if ($args !== NULL)
 			{
-				$body .= build_category_list_markdown($pages, $args['filter'], $args['heading_level'], $outputPath !== NULL ? $outputPath : $path, $args['match']);
+				// Links are relative to the source file here, like the links that authors write.
+				$body .= build_category_list_markdown($pages, $args['filter'], $args['heading_level'], $path, $args['match']);
 			}
 			else
 			{
@@ -827,7 +828,7 @@ function parse_md($path, $pages, $outputPath = NULL, $addHeadingIds = true)
 		else if (preg_match('/^\{\{category\s+(.+)\}\}$/u', $token, $match))
 		{
 			$categories = split_category_names($match[1]);
-			$body .= build_category_links_markdown($categories, $outputPath !== NULL ? $outputPath : $path);
+			$body .= build_category_links_markdown($categories, $path);
 		}
 		else if (preg_match('/^\{\{title\s+(.+)\}\}$/u', $token))
 		{
