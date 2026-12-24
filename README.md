@@ -119,6 +119,7 @@ The default template has a search box. To add one to your own `template.html`, w
 
 - It searches titles, headings, categories, and body text. A page must contain every word separated by spaces.
 - Words match any part of the text, so Japanese works. Upper and lower case, and full-width and half-width characters, are treated as the same.
+- A result opens the heading whose section has the most of the words. When the page title has all of them, it opens the top of the page.
 - The labels are Japanese when the template has `<html lang="ja">`, and English otherwise.
 
 The page text is written to `_page_list/search-index.json`, which browsers load when the search box is first used. The following are not in the index:

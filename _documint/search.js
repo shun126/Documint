@@ -55,9 +55,12 @@ and a word matches any part of the text, so Japanese works without a dictionary.
 			url: page.url,
 			title: page.title,
 			titleField: createField(page.title),
-			headings: page.headings.map(createField),
 			categories: page.categories.map(createField),
-			body: createField(page.text)
+			sections: page.sections.map((section) => ({
+				id: section.id,
+				heading: createField(section.heading),
+				body: createField(section.text)
+			}))
 		}));
 	}
 
@@ -80,15 +83,49 @@ and a word matches any part of the text, so Japanese works without a dictionary.
 		} else if (page.categories.some((category) => category.lower.includes(word))) {
 			score += 10;
 		}
-		if (page.headings.some((heading) => heading.lower.includes(word))) {
+		if (page.sections.some((section) => section.heading.lower.includes(word))) {
 			score += 15;
 		}
-		let position = page.body.lower.indexOf(word);
-		for (let count = 0; position !== -1 && count < 5; count += 1) {
-			score += 1;
-			position = page.body.lower.indexOf(word, position + word.length);
+		let count = 0;
+		for (const section of page.sections) {
+			let position = section.body.lower.indexOf(word);
+			while (position !== -1 && count < 5) {
+				count += 1;
+				position = section.body.lower.indexOf(word, position + word.length);
+			}
 		}
-		return score;
+		return score + count;
+	}
+
+	/*
+	Choose the section that a result opens: the one with the most words, then the one with
+	the most words in its heading, then the first one. Words in the page title are found
+	anywhere on the page, so they are not used. Return null to open the top of the page.
+	*/
+	function findSection(page, words) {
+		const otherWords = words.filter((word) => !page.titleField.lower.includes(word));
+		let best = null;
+		let bestScore = 0;
+		for (const section of page.sections) {
+			let score = 0;
+			for (const word of otherWords) {
+				if (section.heading.lower.includes(word)) {
+					score += otherWords.length + 2;
+				} else if (section.body.lower.includes(word)) {
+					score += otherWords.length + 1;
+				}
+			}
+			if (score > bestScore) {
+				best = section;
+				bestScore = score;
+			}
+		}
+		return best;
+	}
+
+	/* IDs can contain Japanese and symbols. */
+	function createResultUrl(page, section) {
+		return page.url + (section && section.id !== '' ? '#' + encodeURIComponent(section.id) : '');
 	}
 
 	/* Return pages that contain every word, best match first. */
@@ -168,7 +205,7 @@ and a word matches any part of the text, so Japanese works without a dictionary.
 	}
 
 	if (typeof module !== 'undefined' && module.exports) {
-		module.exports = { createField, createIndex, createSnippet, search, splitMatches };
+		module.exports = { createField, createIndex, createResultUrl, createSnippet, findSection, search, splitMatches };
 		return;
 	}
 
@@ -228,8 +265,9 @@ and a word matches any part of the text, so Japanese works without a dictionary.
 
 	function createResult(result, words, indexUrl) {
 		const page = result.page;
+		const section = findSection(page, words);
 		const link = createElement('a', '');
-		link.href = new URL(page.url, indexUrl).href;
+		link.href = new URL(createResultUrl(page, section), indexUrl).href;
 
 		// Keep the original title when normalization changed its characters.
 		const title = createElement('span', 'documint-search-title');
@@ -240,12 +278,13 @@ and a word matches any part of the text, so Japanese works without a dictionary.
 		}
 		link.append(title);
 
-		const heading = page.headings.find((field) => words.some((word) => field.lower.includes(word)));
-		if (heading) {
-			link.append(appendHighlighted(createElement('span', 'documint-search-heading'), heading, words));
+		// Show the heading and text of the place that the link opens.
+		if (section && section.heading.text !== '') {
+			link.append(appendHighlighted(createElement('span', 'documint-search-heading'), section.heading, words));
 		}
-		if (page.body.text !== '') {
-			link.append(appendHighlighted(createElement('span', 'documint-search-snippet'), createSnippet(page.body, words), words));
+		const textSection = section || page.sections.find((candidate) => candidate.body.text !== '');
+		if (textSection && textSection.body.text !== '') {
+			link.append(appendHighlighted(createElement('span', 'documint-search-snippet'), createSnippet(textSection.body, words), words));
 		}
 
 		const item = document.createElement('li');
@@ -353,6 +392,13 @@ and a word matches any part of the text, so Japanese works without a dictionary.
 					event.preventDefault();
 					items[next].focus();
 				}
+			}
+		});
+
+		// A heading on the current page opens without loading the page again.
+		list.addEventListener('click', (event) => {
+			if (event.target.closest('a') && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+				panel.hidden = true;
 			}
 		});
 

@@ -84,7 +84,7 @@ Add `match=all` or `match=any` to combine categories into one list. See [Categor
 
 ## Search
 
-Write `{{search}}` in `template.html` to show a search box. The box at the top of this page is an example. It searches titles, headings, categories, and body text without a server.
+Write `{{search}}` in `template.html` to show a search box. The box at the top of this page is an example. It searches titles, headings, categories, and body text without a server. A result opens the heading that matches best.
 
 ```text
 {{search}}
