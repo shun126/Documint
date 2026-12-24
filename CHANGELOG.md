@@ -23,6 +23,7 @@
 - An invalid option in `{{category_list ...}}` is now reported as a warning. The tag was removed without a message before.
 - Added IDs to headings with the same rule as GitHub, so links such as `setup.md#installation` work on the generated site.
 - Added `{{toc}}`, which shows a table of contents. Choose the heading levels with a range, such as `{{toc 2-4}}`.
+- Fixed reference links such as `[guide][ref]` when a diagram, an `{{html}}` block, or an included HTML file is between the link and its definition. The link was displayed as text.
 - Added a workflow that runs the regression tests for pull requests and pushes to `main`.
 
 Upgrade notes:

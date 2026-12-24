@@ -114,6 +114,34 @@ function render_toc_html($headings, $levels)
 }
 
 /*
+Find the IDs in raw HTML. An ID can have double quotes, single quotes, or no quotes.
+*/
+function find_raw_html_ids($html)
+{
+	// Comments are matched first, so that the tags in them are skipped.
+	if (preg_match_all('/<!--.*?-->|<[a-z][^\s\/>]*+((?:[^>"\']++|"[^"]*"|\'[^\']*\')*+)>/is', $html, $tags) === false)
+	{
+		throw new RuntimeException('HTML tags cannot be processed. ' . preg_last_error());
+	}
+
+	$ids = [];
+	foreach ($tags[1] as $attributes)
+	{
+		// Read whole attributes, because a value such as title="id=setup" can look like an ID.
+		preg_match_all('/([^\s"\'\/=]++)\s*+=\s*+(?:"([^"]*)"|\'([^\']*)\'|([^\s"\']++))/', $attributes, $matches, PREG_SET_ORDER);
+		foreach ($matches as $match)
+		{
+			if (strcasecmp($match[1], 'id') === 0)
+			{
+				$ids[] = html_entity_decode(end($match), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+				break;
+			}
+		}
+	}
+	return $ids;
+}
+
+/*
 Replace the marks of headings with IDs, and the marks of {{toc}} tags with links.
 @param $addIds  Set to false for a part of a page, such as the sidebar.
 */
@@ -125,12 +153,7 @@ function complete_headings($html, $addIds)
 	}
 
 	// Keep the IDs in raw HTML, because existing links can point to them.
-	$usedIds = [];
-	preg_match_all('/<[a-z][^<>]*\sid\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $html, $matches, PREG_SET_ORDER);
-	foreach ($matches as $match)
-	{
-		$usedIds[html_entity_decode(end($match), ENT_QUOTES | ENT_HTML5, 'UTF-8')] = 0;
-	}
+	$usedIds = array_fill_keys(find_raw_html_ids($html), 0);
 
 	$headings = [];
 	$result = preg_replace_callback('/<h([1-6]) ' . preg_quote(DOCUMINT_HEADING_MARK, '/') . '>(.*?)<\/h\1>/s', function($match) use (&$headings, &$usedIds)
