@@ -5,6 +5,7 @@ require_once __DIR__ . '/../_documint/parsedown/Parsedown.php';
 require_once __DIR__ . '/../_documint/model.php';
 require_once __DIR__ . '/../_documint/filesystem.php';
 require_once __DIR__ . '/../_documint/category.php';
+require_once __DIR__ . '/../_documint/heading.php';
 require_once __DIR__ . '/../_documint/markdown.php';
 require_once __DIR__ . '/../_documint/renderer.php';
 require_once __DIR__ . '/../_documint/generated_files.php';
@@ -120,7 +121,7 @@ try
 	preg_match_all('/<a href="[^"]*_page_list\/category-[0-9a-f]+\.html">(.*?)<\/a>/', $html, $matches);
 	check(array_map('html_entity_decode', $matches[1]) === $categories && strpos($html, '<T>') === false, 'category links keep names', $html);
 	$html = (string)file_get_contents($testRoot . '/label_list.html');
-	preg_match_all('/<h2>(.*?)<\/h2>/', $html, $matches);
+	preg_match_all('/<h2\b[^>]*>(.*?)<\/h2>/', $html, $matches);
 	check(array_map('html_entity_decode', $matches[1]) === $categories && strpos($html, '<T>') === false, 'category headings keep names', $html);
 
 	// An outdated file with a special name also leaves the sitemap.

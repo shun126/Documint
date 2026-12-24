@@ -5,6 +5,7 @@ require_once __DIR__ . '/../_documint/parsedown/Parsedown.php';
 require_once __DIR__ . '/../_documint/model.php';
 require_once __DIR__ . '/../_documint/filesystem.php';
 require_once __DIR__ . '/../_documint/category.php';
+require_once __DIR__ . '/../_documint/heading.php';
 require_once __DIR__ . '/../_documint/markdown.php';
 require_once __DIR__ . '/../_documint/renderer.php';
 require_once __DIR__ . '/../_documint/generated_files.php';
@@ -98,9 +99,9 @@ try
 	expect_contains('<title>With BOM</title>', $read('bom_title.html'), 'title tag after a byte order mark');
 	expect_not_contains('{{title', $read('bom_title.html'), 'title tag is not displayed');
 	expect_contains('<title>BOM heading</title>', $read('bom_heading.html'), 'heading title after a byte order mark');
-	expect_contains('<h1>BOM heading</h1>', $read('bom_heading.html'), 'heading after a byte order mark');
+	expect_contains('<h1 id="bom-heading">BOM heading</h1>', $read('bom_heading.html'), 'heading after a byte order mark');
 	expect_contains('>Categorized</a>', $read('_page_list/' . get_category_page_file_name('BomCategory')), 'category after a byte order mark');
-	expect_contains('<h1>Extension</h1>', $read('bom_extension.php'), 'output extension after a byte order mark');
+	expect_contains('<h1 id="extension">Extension</h1>', $read('bom_extension.php'), 'output extension after a byte order mark');
 	expect_contains('<title>empty</title>', $read('empty.html'), 'empty file');
 	foreach (array_merge(glob($testRoot . '/*.html'), glob($testRoot . '/*.php'), glob($testRoot . '/_page_list/*.html')) as $path)
 	{

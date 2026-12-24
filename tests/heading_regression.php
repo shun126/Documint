@@ -5,6 +5,7 @@ require_once __DIR__ . '/../_documint/parsedown/Parsedown.php';
 require_once __DIR__ . '/../_documint/model.php';
 require_once __DIR__ . '/../_documint/filesystem.php';
 require_once __DIR__ . '/../_documint/category.php';
+require_once __DIR__ . '/../_documint/heading.php';
 require_once __DIR__ . '/../_documint/markdown.php';
 
 $path = tempnam(sys_get_temp_dir(), 'documint_heading_');
@@ -35,7 +36,8 @@ try
 	foreach ($cases as $source => list($expectedHtml, $expectedTitle))
 	{
 		file_put_contents($path, $source . "\n");
-		$html = trim(parse_md($path, []));
+		// IDs are covered by heading_link_regression.php.
+		$html = preg_replace('/ id="[^"]*"/', '', trim(parse_md($path, [])));
 		if ($html !== $expectedHtml)
 			throw new RuntimeException('Heading ' . var_export($source, true) . ': expected ' . $expectedHtml . ', got ' . $html);
 

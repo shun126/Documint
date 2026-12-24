@@ -7,6 +7,7 @@ require_once __DIR__ . '/../_documint/parsedown/Parsedown.php';
 require_once __DIR__ . '/../_documint/model.php';
 require_once __DIR__ . '/../_documint/filesystem.php';
 require_once __DIR__ . '/../_documint/category.php';
+require_once __DIR__ . '/../_documint/heading.php';
 require_once __DIR__ . '/../_documint/markdown.php';
 
 $reportedErrors = [];
@@ -75,7 +76,7 @@ try
 	expect_contains('<p>included <strong>bold</strong></p>', render_include($testRoot, 'part.md'), '.md is converted as Markdown');
 	foreach ($specialNames as $name)
 		expect_contains('<p>included <strong>bold</strong></p>', render_include($testRoot, $name), $name . ' is included');
-	expect_contains('<h1>With BOM</h1>', render_include($testRoot, 'bom.txt'), 'byte order mark is removed from an included file');
+	expect_contains('<h1 id="with-bom">With BOM</h1>', render_include($testRoot, 'bom.txt'), 'byte order mark is removed from an included file');
 	if ($reportedErrors !== [])
 		throw new RuntimeException('Unexpected include error: ' . implode(' / ', $reportedErrors));
 

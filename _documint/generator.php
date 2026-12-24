@@ -105,7 +105,7 @@ function build_html_from_markdown($pages, $fileBasePath, &$searchEntries)
 			$sidebar_html = '';
 			if ($sidebar_markdown_file_name != NULL)
 			{
-				$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputHtmlPath);
+				$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputHtmlPath, false);
 			}
 			$html = template($template_file_name, $page->getTitle(), $html, $sidebar_html, render_search_html($outputHtmlPath, $fileBasePath));
 			write_output_file($outputHtmlPath, $html);
@@ -203,7 +203,7 @@ function generate_page_list_html($pages, $fileBasePath, $networkBasePath)
 	$sidebar_html = '';
 	if ($sidebar_markdown_file_name != NULL)
 	{
-		$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputPath);
+		$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputPath, false);
 	}
 	$html = template($template_file_name, 'List of Pages', $html, $sidebar_html, render_search_html($outputPath, $fileBasePath));
 	write_output_file($outputPath, $html);
@@ -240,7 +240,7 @@ function generate_category_pages_html($pages, $fileBasePath, $networkBasePath)
 		$sidebar_html = '';
 		if ($sidebar_markdown_file_name != NULL)
 		{
-			$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputPath);
+			$sidebar_html = parse_md($sidebar_markdown_file_name, $pages, $outputPath, false);
 		}
 
 		$body = "<h1>Category: " . htmlspecialchars($category, ENT_QUOTES, 'UTF-8') . "</h1>";
