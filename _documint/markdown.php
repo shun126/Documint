@@ -25,15 +25,18 @@ class Markdown extends Parsedown
 		if (isset($Inline))
 		{
             // Parse the file extension.
-			$extension = pathinfo($Inline["element"]["attributes"]['src'], PATHINFO_EXTENSION);
+			$sourcePath = preg_replace('/[?#].*$/s', '', $Inline["element"]["attributes"]['src']);
+			$extension = pathinfo((string)$sourcePath, PATHINFO_EXTENSION);
 			if (is_string($extension))
 			{
 				if (strcasecmp($extension, "mp4") == 0)
 				{
                     // Video.
 					$Inline["element"]["name"] = "video";
+					// A video needs a closing tag. Without it, browsers hide the text that follows.
+					$Inline["element"]["text"] = '';
 					$Inline["element"]["attributes"] += array('controls'=>'');
-					$Inline["element"]["attributes"] += array('class'=>'embed-responsive embed-responsive-16by9');
+					$Inline["element"]["attributes"] += array('class'=>'embed-responsive embed-responsive-16by9 img-fluid');
 				}
 				else
 				{
@@ -159,6 +162,35 @@ class Markdown extends Parsedown
 		}
 		return $html;
 	}
+
+	/**
+	 * Convert the text of a heading to a page title without Markdown and HTML markup.
+	 * Text that looks like an unknown tag, such as "vector<T>", is kept.
+	 * @param array $referenceNames Lowercase names of the reference definitions on the page.
+	 * @return string Text in which special characters are HTML entities.
+	 */
+	public function convertToTitle($text, $referenceNames)
+	{
+		$this->DefinitionData = ['Reference' => array_fill_keys($referenceNames, ['url' => '', 'title' => NULL])];
+		$html = preg_replace('/<!--.*?-->/s', '', $this->line($text));
+		$title = preg_replace_callback('/<\/?([a-z][a-z0-9]*)\b[^<>]*>/i', function($match)
+		{
+			$knownTags = ' a abbr b bdi bdo big br cite code del dfn em font i img ins kbd mark picture q s samp small source span strike strong sub sup time tt u var video wbr ';
+			if (strpos($knownTags, ' ' . strtolower($match[1]) . ' ') === false)
+			{
+				return htmlspecialchars($match[0], ENT_QUOTES, 'UTF-8', false);
+			}
+			return strcasecmp($match[1], 'br') === 0 ? ' ' : '';
+		}, (string)$html);
+		$title = trim((string)preg_replace('/\s+/', ' ', (string)$title));
+
+		// A heading can have only a logo. Badges next to text are not part of the title.
+		if ($title === '' && preg_match_all('/<img\b[^<>]*\balt="([^"]*)"/i', (string)$html, $matches))
+		{
+			$title = trim(implode(' ', $matches[1]));
+		}
+		return $title;
+	}
 };
 
 /**
@@ -168,6 +200,68 @@ class Markdown extends Parsedown
 function strip_heading_closing_marker($text)
 {
 	return trim(preg_replace('/(?:^|[ \t]+)#+[ \t]*$/', '', $text), " \t");
+}
+
+/**
+ * Index the pages by path, because every link on every page needs a lookup.
+ * @return array ['files' => [...], 'sources' => [...], 'urls' => [...]], each from a path to a page.
+ */
+function get_page_index($pages)
+{
+	static $indexedPages = NULL;
+	static $index = [];
+	if ($indexedPages === $pages)
+		return $index;
+
+	$indexedPages = $pages;
+	$index = ['files' => [], 'sources' => [], 'urls' => []];
+	foreach ($pages as $page)
+	{
+		$index['files'] += [normalize_file_path($page->getFilePath()) => $page];
+		if ($page->getSourceRelativePath() !== NULL)
+			$index['sources'] += [normalize_file_path($page->getSourceRelativePath()) => $page];
+		$urlPath = rawurldecode(parse_url($page->getNetworkPath(), PHP_URL_PATH));
+		$index['urls'] += [normalize_file_path(dirname($urlPath) . '/' . basename($page->getFilePath())) => $page];
+	}
+	return $index;
+}
+
+/**
+ * Find the page of a Markdown file.
+ */
+function find_page_by_file_path($pages, $path)
+{
+	$index = get_page_index($pages);
+	return isset($index['files'][$path]) ? $index['files'][$path] : NULL;
+}
+
+/**
+ * Find the page of a link that starts with "/". The path starts at the directory of
+ * the site, or includes the base path of its URL.
+ */
+function find_page_by_url_path($pages, $path)
+{
+	$index = get_page_index($pages);
+	if (isset($index['sources'][$path]))
+		return $index['sources'][$path];
+	return isset($index['urls'][$path]) ? $index['urls'][$path] : NULL;
+}
+
+/**
+ * Make a relative link or image work on the page that displays it.
+ * A sidebar is displayed on pages in other directories.
+ */
+function rebase_relative_link($href, $sourcePath, $outputPath)
+{
+	$sourceDirectory = normalize_file_path(dirname($sourcePath));
+	if ($sourceDirectory === normalize_file_path(dirname($outputPath)) || !preg_match('/^([^\/?#][^?#]*)(.*)$/s', $href, $match))
+		return $href;
+
+	$targetPath = normalize_file_path($sourceDirectory . '/' . rawurldecode($match[1]));
+	$linkPath = encode_url_path(build_relative_link_path($outputPath, $targetPath));
+	if (substr($match[1], -1) === '/' && substr($linkPath, -1) !== '/')
+		$linkPath .= '/';
+	return $linkPath . $match[2];
 }
 
 function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages = [])
@@ -190,37 +284,25 @@ function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages =
 
 	$path = pathinfo($url['path']);
 	if (!array_key_exists('extension', $path) || strcasecmp($path['extension'], 'md') !== 0)
-		return $href;
+		return rebase_relative_link($href, $sourcePath, $outputPath);
 
 	if (strpos($url['path'], '/') === 0)
 	{
-		$isPageFound = false;
-		$outputFileName = $path['filename'] . '.html';
-		$sourceUrlPath = normalize_file_path(rawurldecode($url['path']));
-		foreach ($pages as $page)
+		$page = find_page_by_url_path($pages, normalize_file_path(rawurldecode($url['path'])));
+		if ($page !== NULL)
 		{
-			$pageNetworkPath = rawurldecode(parse_url($page->getNetworkPath(), PHP_URL_PATH));
-			$relativeSourcePath = $page->getSourceRelativePath();
-			$networkSourcePath = dirname($pageNetworkPath) . '/' . basename($page->getFilePath());
-			if (($relativeSourcePath !== NULL && normalize_file_path($relativeSourcePath) === $sourceUrlPath) ||
-				normalize_file_path($networkSourcePath) === $sourceUrlPath)
-			{
-				$outputFileName = rawurlencode(basename($pageNetworkPath));
-				$isPageFound = true;
-				if (array_key_exists('fragment', $url))
-					register_heading_link($sourcePath, $href, $page->getOutputFilePath(), $url['fragment']);
-				break;
-			}
+			// The network path includes the base path of the site.
+			$linkPath = $page->getNetworkPath();
+			if (array_key_exists('fragment', $url))
+				register_heading_link($sourcePath, $href, $page->getOutputFilePath(), $url['fragment']);
 		}
-		if (!$isPageFound && !empty($pages))
+		else
 		{
-			register_broken_link_warning($sourcePath, $href, false);
+			if (!empty($pages))
+				register_broken_link_warning($sourcePath, $href, false);
+			$outputFileName = $path['basename'] === 'README.md' && pages_use_readme_index($pages) ? 'index.html' : $path['filename'] . '.html';
+			$linkPath = substr($url['path'], 0, strrpos($url['path'], '/') + 1) . $outputFileName;
 		}
-		if ($outputFileName === $path['filename'] . '.html' && $path['basename'] === 'README.md' && pages_use_readme_index($pages))
-		{
-			$outputFileName = 'index.html';
-		}
-		$linkPath = substr($url['path'], 0, strrpos($url['path'], '/') + 1) . $outputFileName;
 		if (array_key_exists('query', $url))
 			$linkPath .= '?' . $url['query'];
 		if (array_key_exists('fragment', $url))
@@ -232,19 +314,14 @@ function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages =
 	$targetMarkdownPath = normalize_file_path($sourceDirectory . DIRECTORY_SEPARATOR . rawurldecode($url['path']));
 	$targetPathInfo = pathinfo($targetMarkdownPath);
 	$targetHtmlPath = $targetPathInfo['dirname'] . DIRECTORY_SEPARATOR . $targetPathInfo['filename'] . '.html';
-	$isPageFound = false;
-	foreach ($pages as $page)
+	$page = find_page_by_file_path($pages, $targetMarkdownPath);
+	if ($page !== NULL)
 	{
-		if (normalize_file_path($page->getFilePath()) === $targetMarkdownPath)
-		{
-			$targetHtmlPath = $page->getOutputFilePath();
-			$isPageFound = true;
-			if (array_key_exists('fragment', $url))
-				register_heading_link($sourcePath, $href, $targetHtmlPath, $url['fragment']);
-			break;
-		}
+		$targetHtmlPath = $page->getOutputFilePath();
+		if (array_key_exists('fragment', $url))
+			register_heading_link($sourcePath, $href, $targetHtmlPath, $url['fragment']);
 	}
-	if (!$isPageFound && !empty($pages))
+	else if (!empty($pages))
 	{
 		register_broken_link_warning($sourcePath, $href, is_file($targetMarkdownPath));
 	}
@@ -396,7 +473,7 @@ function plantuml($file, $endtag, &$lineNumber)
 {
 	$code = '';
 
-	while (($line = fgets($file)))
+	while (($line = fgets($file)) !== false)
 	{
 		$lineNumber += 1;
 		$token = trim($line);
@@ -416,7 +493,7 @@ function mermaid($file, &$lineNumber)
 {
 	$code = '';
 
-	while ($line = fgets($file))
+	while (($line = fgets($file)) !== false)
 	{
 		$lineNumber += 1;
 		$token = trim($line);
@@ -426,7 +503,9 @@ function mermaid($file, &$lineNumber)
 		$code .= $line;
 	}
 
-	return '<pre class="mermaid">' . $code . '</pre>' . PHP_EOL;
+	// Mermaid reads the text of the element, so "<<interface>>" must not become a tag.
+	// Entities that were written as a workaround are kept.
+	return '<pre class="mermaid">' . htmlspecialchars($code, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8', false) . '</pre>' . PHP_EOL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -573,20 +652,13 @@ function render_parse_warnings()
 }
 
 /**
- * Returns true when a token looks like raw HTML.
+ * Read a source block, which is added to the page as it is.
  */
-function looks_like_raw_html($token)
-{
-	return preg_match('/^(?:<!--|<!DOCTYPE\b|<!\[CDATA\[|<\?|<\/?[a-zA-Z][\w:-]*(?:\s|>|\/))/iu', $token) === 1;
-}
-
-/*
-*/
 function source($file, &$lineNumber)
 {
 	$code = '';
 
-	while (($line = fgets($file)))
+	while (($line = fgets($file)) !== false)
 	{
 		$lineNumber += 1;
 		$token = trim($line);
@@ -672,7 +744,7 @@ function parse_md($path, $pages, $outputPath = NULL, $addHeadingIds = true)
 	$htmlBlockStartLine = 0;
 	$inHtmlBlock = false;
 	$fence = NULL;
-	while (($line = fgets($markdown)))
+	while (($line = fgets($markdown)) !== false)
 	{
 		$lineNumber += 1;
 		$token = trim($line);
@@ -745,7 +817,8 @@ function parse_md($path, $pages, $outputPath = NULL, $addHeadingIds = true)
 			$args = parse_category_list_arguments(isset($match[1]) ? $match[1] : '');
 			if ($args !== NULL)
 			{
-				$body .= build_category_list_markdown($pages, $args['filter'], $args['heading_level'], $outputPath !== NULL ? $outputPath : $path, $args['match']);
+				// Links are relative to the source file here, like the links that authors write.
+				$body .= build_category_list_markdown($pages, $args['filter'], $args['heading_level'], $path, $args['match']);
 			}
 			else
 			{
@@ -755,7 +828,7 @@ function parse_md($path, $pages, $outputPath = NULL, $addHeadingIds = true)
 		else if (preg_match('/^\{\{category\s+(.+)\}\}$/u', $token, $match))
 		{
 			$categories = split_category_names($match[1]);
-			$body .= build_category_links_markdown($categories, $outputPath !== NULL ? $outputPath : $path);
+			$body .= build_category_links_markdown($categories, $path);
 		}
 		else if (preg_match('/^\{\{title\s+(.+)\}\}$/u', $token))
 		{
@@ -825,6 +898,9 @@ function parse_md($path, $pages, $outputPath = NULL, $addHeadingIds = true)
 					else
 					{
 						$body .= $inner_contents;
+						// The next line of the page must not continue the last line of the file.
+						if ($inner_contents !== '' && substr($inner_contents, -1) !== "\n")
+							$body .= "\n";
 					}
 				}
 				catch (RuntimeException $e)
@@ -891,16 +967,21 @@ function read_lines_outside_blocks($path)
 }
 
 /*
-Get the title from {{title ...}}, the first heading, or the file name.
+Get the title from {{title ...}}, the first level-one heading, or the file name.
 @param  $path  Markdown file path.
-@return Title from {{title ...}}, first Markdown heading, or file name.
+@return Title as text that can contain HTML entities.
 */
 function get_title_from_markdown($path)
 {
 	$heading_title = NULL;
+	// Lines of the current paragraph. A line of "=" below it makes it a heading.
+	$paragraph = [];
+	$isParagraph = true;
+	$referenceNames = [];
 
 	foreach (read_lines_outside_blocks($path) as $line)
 	{
+		$text = rtrim($line);
 		if (preg_match('/^\{\{title\s+(.+)\}\}$/u', trim($line), $match))
 		{
 			$specified_title = trim($match[1]);
@@ -909,19 +990,50 @@ function get_title_from_markdown($path)
 				return $specified_title;
 			}
 		}
+		if (preg_match('/^ {0,3}\[(.+?)\]:[ ]*\S/', $text, $match))
+		{
+			$referenceNames[] = strtolower($match[1]);
+			$paragraph = [];
+			continue;
+		}
+		if ($heading_title !== NULL)
+		{
+			continue;
+		}
 
 		// Keep the first level-one heading. A line with four or more spaces is code.
-		if ($heading_title === NULL && preg_match('/^ {0,3}#[ \t]+(.*)$/', rtrim($line), $match))
+		if (preg_match('/^ {0,3}#(?!#)(.*)$/', $text, $match))
 		{
-			$heading_text = strip_heading_closing_marker($match[1]);
-			if ($heading_text !== '')
+			// Parsedown also accepts "#Heading" and "#Heading#" without a space.
+			$heading_text = preg_match('/^[ \t]/', $match[1]) ? strip_heading_closing_marker($match[1]) : trim(trim($match[1], '#'));
+			$heading_title = $heading_text !== '' ? $heading_text : NULL;
+			$paragraph = [];
+		}
+		else if ($paragraph !== [] && $isParagraph && preg_match('/^ {0,3}=+$/', $text))
+		{
+			$heading_title = implode(' ', $paragraph);
+		}
+		// Blank lines, tags, other headings, and horizontal rules end a paragraph.
+		else if (trim($text) === '' || preg_match('/^(?:\s*\{\{| {0,3}#{2}| {0,3}[-*_][-*_ \t]*$)/', $text))
+		{
+			$paragraph = [];
+		}
+		else
+		{
+			// Lists, quotes, tables, HTML, and code are not paragraphs.
+			if ($paragraph === [])
 			{
-				$heading_title = $heading_text;
+				$isParagraph = !preg_match('/^(?: {4}| {0,3}\t| {0,3}(?:[>|<]|[-*+][ \t]|\d+[.)][ \t]))/', $text);
 			}
+			$paragraph[] = trim($text);
 		}
 	}
 
-	return $heading_title !== NULL ? $heading_title : pathinfo($path, PATHINFO_FILENAME);
+	if ($heading_title !== NULL)
+	{
+		$heading_title = (new Markdown())->convertToTitle($heading_title, $referenceNames);
+	}
+	return $heading_title !== NULL && $heading_title !== '' ? $heading_title : pathinfo($path, PATHINFO_FILENAME);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

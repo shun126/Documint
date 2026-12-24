@@ -92,13 +92,6 @@ jobs:
           cp "${build_source}"/*.html "${site_dir}/"
           cp "${build_source}/sitemap.xml" "${site_dir}/sitemap.xml"
 
-          if [[ -n "${pages_base_path}" ]]; then
-            find "${site_dir}" -type f -name '*.html' -print0 | xargs -0 sed -i \
-              -e "s|href=\"/\"|href=\"${pages_base_path}/\"|g" \
-              -e "s|href=\"/index.html\"|href=\"${pages_base_path}/index.html\"|g" \
-              -e "s|href=\"/_page_list/|href=\"${pages_base_path}/_page_list/|g"
-          fi
-
           test -f "${site_dir}/index.html"
           test -f "${site_dir}/markdown-basics.html"
           test -f "${site_dir}/advanced-features.html"
