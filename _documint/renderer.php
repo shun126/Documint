@@ -38,13 +38,16 @@ function resolve_home_output_path($pages, $fileBasePath)
 		}
 	}
 
-	$indexPath = $fileBasePath . DIRECTORY_SEPARATOR . 'index.html';
 	if (isset($outputs['index']))
 	{
 		return $outputs['index'];
 	}
-	// The site can have an index.html that Documint did not generate.
-	if (is_file($indexPath))
+	// The site can have an index.html that Documint did not generate. One that it generated
+	// earlier is outdated, because no current page writes it.
+	$indexPath = $fileBasePath . DIRECTORY_SEPARATOR . 'index.html';
+	$record = load_generated_files_record($fileBasePath);
+	$isOutdated = isset($record['index.html']) && is_unchanged_generated_file($fileBasePath, 'index.html', $record['index.html']);
+	if (is_file($indexPath) && !$isOutdated)
 	{
 		return $indexPath;
 	}
