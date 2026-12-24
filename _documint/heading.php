@@ -119,10 +119,11 @@ Find the IDs in raw HTML. An ID can have double quotes, single quotes, or no quo
 */
 function find_raw_html_ids($html, $includesAnchorNames = false)
 {
-	// Comments and scripts are matched first, because the text in them is not a tag.
-	$pattern = '/<!--(?:[^-]++|-(?!->))*+-->' .
-		'|<(script|style)\b(?:[^<]++|<(?!\/\1\s*>))*+<\/\1\s*>' .
-		'|<([a-z][^\s\/>]*+)((?:[^>"\']++|"[^"]*"|\'[^\']*\')*+)>/i';
+	// The text in comments, scripts, and styles is not a tag, so it is skipped.
+	$attributes = '((?:[^>"\']++|"[^"]*"|\'[^\']*\')*+)';
+	$pattern = '/<!--(?:[^-]++|-(?!->))*+-->|(?|' .
+		'<(script|style)(?=[\s\/>])' . $attributes . '>(?:[^<]++|<(?!\/\1\b))*+|' .
+		'<([a-z][^\s\/>]*+)' . $attributes . '>)/i';
 	if (preg_match_all($pattern, $html, $tags, PREG_SET_ORDER) === false)
 	{
 		throw new RuntimeException('HTML tags cannot be processed. ' . preg_last_error());
@@ -131,13 +132,13 @@ function find_raw_html_ids($html, $includesAnchorNames = false)
 	$ids = [];
 	foreach ($tags as $tag)
 	{
-		if (!isset($tag[3]))
+		if (!isset($tag[2]))
 		{
 			continue;
 		}
-		$names = $includesAnchorNames && strcasecmp($tag[2], 'a') === 0 ? ['id', 'name'] : ['id'];
+		$names = $includesAnchorNames && strcasecmp($tag[1], 'a') === 0 ? ['id', 'name'] : ['id'];
 		// Read whole attributes, because a value such as title="id=setup" can look like an ID.
-		preg_match_all('/([^\s"\'\/=]++)\s*+=\s*+(?:"([^"]*)"|\'([^\']*)\'|([^\s"\']++))/', $tag[3], $matches, PREG_SET_ORDER);
+		preg_match_all('/([^\s"\'\/=]++)\s*+=\s*+(?:"([^"]*)"|\'([^\']*)\'|([^\s"\']++))/', $tag[2], $matches, PREG_SET_ORDER);
 		foreach ($matches as $match)
 		{
 			// Only the first attribute with the same name is valid.
