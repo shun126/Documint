@@ -75,7 +75,7 @@ function build_search_entry($page, $bodyHtml, $fileBasePath)
 	// Pages such as .php can contain server-side code, which must not be published in the index.
 	if (preg_match('/\.html?$/i', $page->getOutputFilePath()))
 	{
-		$bodyHtml = replace_search_text('/<(script|style)\b.*?<\/\1\s*>|<pre class="mermaid">.*?<\/pre>/is', ' ', $bodyHtml);
+		$bodyHtml = replace_search_text('/<(script|style)\b.*?<\/\1\s*>|<pre class="mermaid">.*?<\/pre>|<nav class="documint-toc">.*?<\/nav>/is', ' ', $bodyHtml);
 		if (preg_match_all('/<h[1-6]\b[^>]*>(.*?)<\/h[1-6]\s*>/is', $bodyHtml, $matches))
 		{
 			foreach ($matches[1] as $heading)

@@ -6,6 +6,8 @@
 
 This page is a working reference for Documint-specific syntax. It is intentionally detailed so it can also be used as a generation check.
 
+{{toc 2}}
+
 ## Page Title
 
 Use `{{title ...}}` to set the generated HTML title and page-list title.
@@ -15,6 +17,26 @@ Use `{{title ...}}` to set the generated HTML title and page-list title.
 ```
 
 If the title tag is omitted, Documint uses the first `# Heading`.
+
+## Heading Links and Table of Contents
+
+Headings have IDs made with the same rule as GitHub. Link to a heading with its ID:
+
+```text
+[Category Lists](#category-lists)
+[Workflow example](category-workflow.md#example)
+```
+
+- [Category Lists](#category-lists)
+- [Workflow example](category-workflow.md#example)
+
+Use `{{toc}}` to show links to the headings of a page. The list at the top of this page is an example. The default levels are 2 and 3, and you can choose others:
+
+```text
+{{toc}}
+{{toc 2-4}}
+{{toc 2}}
+```
 
 ## Output extension metadata
 

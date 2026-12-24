@@ -153,6 +153,26 @@ Generated pages with other valid extensions are included in the sitemap.
 
 This takes priority over the first `# Heading` in the Markdown file.
 
+### Links to Headings and Table of Contents
+
+Headings have IDs made with the same rule as GitHub, so one link works both on GitHub and on the generated site:
+
+```text
+[Installation](setup.md#installation)
+[About C#](languages.md#about-c)
+```
+
+Letters become lower case, spaces become hyphens, and symbols are removed. Japanese and other non-ASCII letters are kept. When a page has the same heading twice, the second ID ends with `-1`.
+
+Use `{{toc}}` to show a table of contents with links to the headings of the page:
+
+```text
+{{toc}}
+{{toc 2-4}}
+```
+
+The default levels are `2-3`, which means `##` and `###`. Headings printed by tags such as `{{category_list}}` are included. Headings in raw HTML are not included, and `{{toc}}` is not available in `sidebar.md`.
+
 ### Categories
 
 Use `{{category ...}}` to assign one or more categories to a page and output links to the generated category pages.

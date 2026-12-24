@@ -84,6 +84,26 @@ class Markdown extends Parsedown
 		{
 			$Block['element']['handler']['argument'] = strip_heading_closing_marker($text);
 		}
+		return $this->markHeading($Block);
+	}
+
+	/**
+	 * Override handling of headings that are underlined with "===" or "---".
+	 */
+	protected function blockSetextHeader($Line, ?array $Block = null)
+	{
+		return $this->markHeading(parent::blockSetextHeader($Line, $Block));
+	}
+
+	/**
+	 * Mark a heading so that complete_headings() can assign its ID.
+	 */
+	private function markHeading($Block)
+	{
+		if ($Block)
+		{
+			$Block['element']['attributes']['data-documint-heading'] = '';
+		}
 		return $Block;
 	}
 
@@ -578,7 +598,7 @@ function update_markdown_fence($line, &$fence)
 	return true;
 }
 
-function parse_md($path, $pages, $outputPath = NULL)
+function parse_md($path, $pages, $outputPath = NULL, $addHeadingIds = true)
 {
 	$markdown = open_input_file($path, 'Markdown file');
 
@@ -642,6 +662,24 @@ function parse_md($path, $pages, $outputPath = NULL)
 			}
 			$body .= "\n";
 			unset($page);
+		}
+		else if (preg_match('/^\{\{toc(?:\s+(.+))?\}\}$/u', $token, $match))
+		{
+			$levels = parse_toc_levels(isset($match[1]) ? $match[1] : '');
+			if ($levels === NULL)
+			{
+				register_parse_warning($path, $lineNumber, "Invalid heading levels in a table of contents. Use a range such as {{toc 2-4}}. '" . $token . "'");
+			}
+			else if (!$addHeadingIds)
+			{
+				register_parse_warning($path, $lineNumber, "A table of contents is not available in the sidebar. '" . $token . "'");
+			}
+			else
+			{
+				$head .= markdown_to_html($body, $path, $outputPath, $pages);
+				$head .= create_toc_placeholder($levels);
+				$body = '';
+			}
 		}
 		else if (preg_match('/^\{\{category_list(?:\s+(.+))?\}\}$/u', $token, $match))
 		{
@@ -762,7 +800,7 @@ function parse_md($path, $pages, $outputPath = NULL)
 		throw new RuntimeException("Unclosed {{html}} block. '" . $path . "' line " . $htmlBlockStartLine);
 	}
 
-	return $head . markdown_to_html($body, $path, $outputPath, $pages);
+	return complete_headings($head . markdown_to_html($body, $path, $outputPath, $pages), $addHeadingIds);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
