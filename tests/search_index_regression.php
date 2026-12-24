@@ -53,7 +53,7 @@ try
 	mkdir($testRoot . '/sub dir', 0777, true);
 	file_put_contents($testRoot . '/template.html', "<title>{{title}}</title>\n{{search}}\n{{body}}\n");
 	file_put_contents($testRoot . '/sidebar.md', "sidebaronly\n");
-	file_put_contents($testRoot . '/sub dir/R&D.md', "# A &amp; B <T>\n\n{{category Guide, C#}}\n\n## Install `tool`\n\n検索は環境の\n構築に**重要**です。\n\n- one\n- two\n\n```cpp\nif (a < b) run();\n```\n");
+	file_put_contents($testRoot . '/sub dir/R&D.md', "# A &amp; B <T>\n\n{{category Guide, C#}}\n\n## Install `tool`\n\n検索は環境の\n構築に**重要**です。\n\n改行の\n**隣の装飾**\nも、[リンク](https://example.com/)\nの前後\nも（\n括弧も）つながる。\n\n別の段落。\n\n次の段落。\n\n- 項目一\n- 項目二\n\nEnglish words\n*stay*\napart\n\n- one\n- two\n\n```cpp\nif (a < b) run();\n```\n");
 	file_put_contents($testRoot . '/noise.md', "# Noise\n\nvisible\n\n```mermaid\ngraph TB\n hiddenmermaid --> B\n```\n\n{{html}}\n<script>var hiddenscript = '</p>';</script>\n<style>.hiddenstyle { color: red; }</style>\n<!-- hiddencomment -->\n<p>raw</p>\n{{/html}}\n");
 	file_put_contents($testRoot . '/dynamic.md', "{{output_extension php}}\n# Dynamic\n\n{{html}}\n<?php \$password = 'hiddenphp ?> hiddentail'; ?>\n{{/html}}\n");
 	generate();
@@ -69,6 +69,9 @@ try
 	check($page['categories'] === ['Guide', 'C#'], 'categories are recorded', $json);
 	check(in_array('Install tool', $page['headings'], true) && strpos($page['text'], 'Install') === false, 'headings are separate from the text', $json);
 	check(strpos($page['text'], '検索は環境の構築に重要です。') !== false, 'line breaks and inline markup do not split Japanese phrases', $json);
+	check(strpos($page['text'], '改行の隣の装飾も、リンクの前後も（括弧も）つながる。') !== false, 'line breaks next to inline markup do not split Japanese phrases', $json);
+	check(strpos($page['text'], '別の段落。 次の段落。') !== false && strpos($page['text'], '項目一 項目二') !== false, 'Japanese blocks are separated', $json);
+	check(strpos($page['text'], 'English words stay apart') !== false, 'line breaks between English words are spaces', $json);
 	check(strpos($page['text'], 'one two') !== false, 'blocks are separated', $json);
 	check(strpos($page['text'], 'if (a < b) run();') !== false, 'code is searchable', $json);
 
