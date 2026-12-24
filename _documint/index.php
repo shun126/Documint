@@ -1,4 +1,5 @@
 <?php
+	require_once __DIR__ . DIRECTORY_SEPARATOR . 'constants.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'auth.php';
 	initialize_documint_web_session();
 ?>
@@ -20,6 +21,7 @@
 	<nav class="navbar navbar-expand-lg bg-primary" data-bs-theme="dark">
 		<div class="container">
 			<h1 class="navbar-brand">Documint</h1>
+			<span class="navbar-text">Version <?php echo htmlspecialchars(DOCUMINT_VERSION, ENT_QUOTES, 'UTF-8'); ?></span>
 		</div>
 	</nav>
 	<div class="container">
@@ -31,7 +33,6 @@
 	 * Generates HTML files from Markdown files.
 	 */
 
-	require_once __DIR__ . DIRECTORY_SEPARATOR . 'constants.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'parsedown' . DIRECTORY_SEPARATOR . 'Parsedown.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'model.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'filesystem.php';
