@@ -210,7 +210,7 @@ function register_heading_link($sourcePath, $href, $targetOutputPath, $fragment)
 	// Browsers do not use a text directive, such as "#setup:~:text=word", to find the ID.
 	$fragment = explode(':~:', $fragment, 2)[0];
 	// "#" and "#top" move to the top of every page.
-	if ($fragment === '' || strcasecmp($fragment, 'top') === 0)
+	if ($fragment === '' || strcasecmp(rawurldecode($fragment), 'top') === 0)
 	{
 		return;
 	}
