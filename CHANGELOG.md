@@ -21,6 +21,8 @@
 - Fixed page titles and categories that were read from code blocks and `{{html}}` blocks, such as a `# comment` line in a shell script.
 - Added `match=all` and `match=any` to `{{category_list ...}}`, which list the pages in all or any of the categories as one list.
 - An invalid option in `{{category_list ...}}` is now reported as a warning. The tag was removed without a message before.
+- Added IDs to headings with the same rule as GitHub, so links such as `setup.md#installation` work on the generated site.
+- Added `{{toc}}`, which shows a table of contents. Choose the heading levels with a range, such as `{{toc 2-4}}`.
 - Added a workflow that runs the regression tests for pull requests and pushes to `main`.
 
 Upgrade notes:
@@ -33,6 +35,7 @@ Upgrade notes:
 - URLs in page lists and `sitemap.xml` are now percent-encoded, including non-ASCII file names. They still point to the same pages.
 - If you use the default template, generating the site now also writes the text of your pages to `_page_list/search-index.json`. To turn search off, use your own `template.html` without `{{search}}`.
 - `{{title ...}}` and `{{category ...}}` inside a code block or an `{{html}}` block are now only displayed. Move them outside the block if they should apply to the page.
+- The IDs `top` and `footer` in the default template are now `documint-top` and `documint-footer`, because a heading can have the same name. Update your own CSS or links if they use the old IDs. Your own templates are not changed.
 - Release package: extract the new files over the old ones. Your existing `config.php` is kept.
 - Git checkout: back up `_documint/config.php` before pulling, because the update removes the tracked file, then restore it. If you never edited it, copy `config.sample.php` to `config.php` and change the password.
 

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../_documint/parsedown/Parsedown.php';
 require_once __DIR__ . '/../_documint/model.php';
 require_once __DIR__ . '/../_documint/filesystem.php';
 require_once __DIR__ . '/../_documint/category.php';
+require_once __DIR__ . '/../_documint/heading.php';
 require_once __DIR__ . '/../_documint/markdown.php';
 require_once __DIR__ . '/../_documint/renderer.php';
 require_once __DIR__ . '/../_documint/generated_files.php';
@@ -73,7 +74,7 @@ try
 		$html = parse_md($listPath, $pages, $testRoot . '/list.html');
 
 		$actual = [];
-		preg_match_all('/<(h[1-6])>(.*?)<\/\1>|<a href="([^"]*)">(.*?)<\/a>/', $html, $matches, PREG_SET_ORDER);
+		preg_match_all('/<(h[1-6])\b[^>]*>(.*?)<\/\1>|<a href="([^"]*)">(.*?)<\/a>/', $html, $matches, PREG_SET_ORDER);
 		foreach ($matches as $match)
 		{
 			if ($match[1] !== '')
@@ -106,7 +107,7 @@ try
 	$html = parse_md($listPath, $pages, $testRoot . '/list.html');
 	foreach (['Required', 'Engineer', '2024', 'Other', 'C#'] as $category)
 	{
-		if (strpos(html_entity_decode($html), '<h2>' . $category . '</h2>') === false)
+		if (strpos(html_entity_decode($html), '>' . $category . '</h2>') === false)
 			throw new RuntimeException('Missing category ' . $category . ': ' . $html);
 	}
 
