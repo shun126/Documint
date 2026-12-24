@@ -46,19 +46,28 @@ class Markdown extends Parsedown
 	}
 
 	/**
-     * Override table handling.
+	 * Override table handling to apply the Bootstrap table style.
 	 */
 	protected function blockTable($Line, ?array $Block = null)
 	{
 		$Block = parent::blockTable($Line, $Block);
 		if ($Block)
 		{
-			if ($Block["element"]["name"] === "table")
-			{
-				if (array_key_exists('attributes', $Block["element"]) && is_null($Block["element"]["attributes"]))
-					$Block["element"] += array('attributes'=> array('class'=>'table'));
-			}
+			$Block['element']['attributes']['class'] = 'table';
 		}
+		return $Block;
+	}
+
+	/**
+	 * Wrap a finished table so that only the table scrolls on a narrow screen.
+	 */
+	protected function blockTableComplete($Block)
+	{
+		$Block['element'] = [
+			'name' => 'div',
+			'attributes' => ['class' => 'table-responsive'],
+			'element' => $Block['element'],
+		];
 		return $Block;
 	}
 
