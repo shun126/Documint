@@ -12,6 +12,7 @@
 - Added warnings for links to headings that do not exist, such as `setup.md#instal`. With `--strict`, they also set the exit status to `1`.
 - Generated HTML files are now recorded. Files whose Markdown source or category no longer exists are reported and excluded from `sitemap.xml`. Use `--clean`, or the delete option in the browser, to delete them.
 - Added `{{home_path}}` and `{{root_path}}` for templates. They are replaced with relative paths, so links work under any URL.
+- The generation page in the browser now shows the version of Documint.
 - Added the optional `DOCUMINT_PLANTUML_SERVER_URL` setting to choose the PlantUML server or to stop sending diagrams to an external server.
 
 ### Changed
