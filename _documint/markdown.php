@@ -172,7 +172,14 @@ function strip_heading_closing_marker($text)
 
 function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages = [])
 {
-	if ($sourcePath === NULL || $outputPath === NULL || $href === '' || is_external_link($href))
+	if ($sourcePath === NULL || $outputPath === NULL || $href === '')
+		return $href;
+	if ($href[0] === '#')
+	{
+		register_heading_link($sourcePath, $href, $outputPath, substr($href, 1));
+		return $href;
+	}
+	if (is_external_link($href))
 		return $href;
 
 	$url = parse_url($href);
@@ -200,6 +207,8 @@ function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages =
 			{
 				$outputFileName = rawurlencode(basename($pageNetworkPath));
 				$isPageFound = true;
+				if (array_key_exists('fragment', $url))
+					register_heading_link($sourcePath, $href, $page->getOutputFilePath(), $url['fragment']);
 				break;
 			}
 		}
@@ -230,6 +239,8 @@ function rewrite_markdown_link_to_html($href, $sourcePath, $outputPath, $pages =
 		{
 			$targetHtmlPath = $page->getOutputFilePath();
 			$isPageFound = true;
+			if (array_key_exists('fragment', $url))
+				register_heading_link($sourcePath, $href, $targetHtmlPath, $url['fragment']);
 			break;
 		}
 	}
@@ -450,9 +461,16 @@ function register_broken_link_warning($sourcePath, $href, $targetExists)
 		return;
 	$registeredLinks[$key] = true;
 
-	$message = ($targetExists ? "Linked Markdown file is not generated as a page. '" : "Linked Markdown file not found. '") . $href . "'";
+	register_link_warning($sourcePath, $href, $targetExists ? 'Linked Markdown file is not generated as a page.' : 'Linked Markdown file not found.');
+}
+
+/**
+ * Register a warning for every line that contains a link.
+ */
+function register_link_warning($sourcePath, $href, $message)
+{
 	foreach (find_link_line_numbers($sourcePath, $href) as $lineNumber)
-		register_parse_warning($sourcePath, $lineNumber, $message);
+		register_parse_warning($sourcePath, $lineNumber, $message . " '" . $href . "'");
 }
 
 /**

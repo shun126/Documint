@@ -30,6 +30,8 @@ Headings have IDs made with the same rule as GitHub. Link to a heading with its 
 - [Category Lists](#category-lists)
 - [Workflow example](category-workflow.md#example)
 
+A link to a heading that does not exist is reported as a warning when the site is generated.
+
 Use `{{toc}}` to show links to the headings of a page. The list at the top of this page is an example. The default levels are 2 and 3, and you can choose others:
 
 ```text

@@ -115,26 +115,38 @@ function render_toc_html($headings, $levels)
 
 /*
 Find the IDs in raw HTML. An ID can have double quotes, single quotes, or no quotes.
+@param $includesAnchorNames  Also return the names in <a name="...">, which links can use as well.
 */
-function find_raw_html_ids($html)
+function find_raw_html_ids($html, $includesAnchorNames = false)
 {
-	// Comments are matched first, so that the tags in them are skipped.
-	if (preg_match_all('/<!--.*?-->|<[a-z][^\s\/>]*+((?:[^>"\']++|"[^"]*"|\'[^\']*\')*+)>/is', $html, $tags) === false)
+	// The text in comments, scripts, and styles is not a tag, so it is skipped.
+	$attributes = '((?:[^>"\']++|"[^"]*"|\'[^\']*\')*+)';
+	$pattern = '/<!--(?:[^-]++|-(?!->))*+-->|(?|' .
+		'<(script|style)(?=[\s\/>])' . $attributes . '>(?:[^<]++|<(?!\/\1\b))*+|' .
+		'<([a-z][^\s\/>]*+)' . $attributes . '>)/i';
+	if (preg_match_all($pattern, $html, $tags, PREG_SET_ORDER) === false)
 	{
 		throw new RuntimeException('HTML tags cannot be processed. ' . preg_last_error());
 	}
 
 	$ids = [];
-	foreach ($tags[1] as $attributes)
+	foreach ($tags as $tag)
 	{
+		if (!isset($tag[2]))
+		{
+			continue;
+		}
+		$names = $includesAnchorNames && strcasecmp($tag[1], 'a') === 0 ? ['id', 'name'] : ['id'];
 		// Read whole attributes, because a value such as title="id=setup" can look like an ID.
-		preg_match_all('/([^\s"\'\/=]++)\s*+=\s*+(?:"([^"]*)"|\'([^\']*)\'|([^\s"\']++))/', $attributes, $matches, PREG_SET_ORDER);
+		preg_match_all('/([^\s"\'\/=]++)\s*+=\s*+(?:"([^"]*)"|\'([^\']*)\'|([^\s"\']++))/', $tag[2], $matches, PREG_SET_ORDER);
 		foreach ($matches as $match)
 		{
-			if (strcasecmp($match[1], 'id') === 0)
+			// Only the first attribute with the same name is valid.
+			$index = array_search(strtolower($match[1]), $names, true);
+			if ($index !== false)
 			{
+				unset($names[$index]);
 				$ids[] = html_entity_decode(end($match), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-				break;
 			}
 		}
 	}
@@ -174,4 +186,76 @@ function complete_headings($html, $addIds)
 	{
 		return render_toc_html($headings, [intval($match[1]), intval($match[2])]);
 	}, $result);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+/*
+Links to headings are recorded during conversion and checked at the end, because
+the IDs of a page are not known until the page is complete.
+*/
+
+// Markdown file path => link => ['fragment' => text after "#", 'outputs' => [output path => true]].
+$headingLinks = [];
+// Output path => [ID => true].
+$linkTargets = [];
+
+/*
+Record a link that has a fragment.
+@param $targetOutputPath  Output path of the page that must contain the heading.
+*/
+function register_heading_link($sourcePath, $href, $targetOutputPath, $fragment)
+{
+	global $headingLinks;
+
+	// Browsers do not use a text directive, such as "#setup:~:text=word", to find the ID.
+	$fragment = explode(':~:', $fragment, 2)[0];
+	// "#" and "#top" move to the top of every page.
+	if ($fragment === '' || strcasecmp(rawurldecode($fragment), 'top') === 0)
+	{
+		return;
+	}
+
+	$headingLinks[$sourcePath][$href]['fragment'] = $fragment;
+	$headingLinks[$sourcePath][$href]['outputs'][$targetOutputPath] = true;
+}
+
+/*
+Record the IDs of a complete page, including the IDs in its template and sidebar.
+*/
+function register_link_targets($outputPath, $html)
+{
+	global $linkTargets;
+
+	// A page such as .php can create IDs on the server, so links to it cannot be checked.
+	if (preg_match('/\.html?$/i', $outputPath))
+	{
+		$linkTargets[$outputPath] = array_fill_keys(find_raw_html_ids($html, true), true);
+	}
+}
+
+/*
+Register a warning for every link to a heading that does not exist.
+A link such as "#setup" in a sidebar is on many pages. It is reported when no page has the ID.
+*/
+function check_heading_links()
+{
+	global $headingLinks, $linkTargets;
+
+	foreach ($headingLinks as $sourcePath => $links)
+	{
+		foreach ($links as $href => $link)
+		{
+			// Pages that are not in the list could not be checked or generated.
+			$targets = array_intersect_key($linkTargets, $link['outputs']);
+			// IDs are case-sensitive, and browsers also try the decoded text.
+			$found = array_filter($targets, function($ids) use ($link)
+			{
+				return isset($ids[$link['fragment']]) || isset($ids[rawurldecode($link['fragment'])]);
+			});
+			if ($targets !== [] && $found === [])
+			{
+				register_link_warning($sourcePath, $href, 'Linked heading not found.');
+			}
+		}
+	}
 }

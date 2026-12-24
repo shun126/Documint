@@ -84,6 +84,7 @@ php _documint/index.php --id=admin --password=your-password --mode=site --root-u
 Documint reports the following problems as warnings and still generates the site:
 
 - A link to a `.md` file that does not exist, or that is not generated as a page.
+- A link to a heading that does not exist, such as `setup.md#instal` or `#nothing`. Upper and lower case are different, as in browsers. IDs in raw HTML are also accepted. Links written in raw HTML, and links to pages with another output extension such as `.php`, are not checked.
 - An HTML file that Documint generated earlier, but whose Markdown source or category no longer exists. These files are excluded from `sitemap.xml`.
 
 CLI runs write warnings to standard error. Add `--strict` to exit with status `1` when there is a warning, for example in CI:

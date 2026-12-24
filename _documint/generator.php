@@ -109,6 +109,11 @@ function build_html_from_markdown($pages, $fileBasePath, &$searchEntries)
 			}
 			$html = template($template_file_name, $page->getTitle(), $html, $sidebar_html, render_search_html($outputHtmlPath, $fileBasePath));
 			write_output_file($outputHtmlPath, $html);
+			// Links in a sidebar are checked on the pages that display it, not on its own page.
+			if (basename($page->getFilePath()) !== 'sidebar.md')
+			{
+				register_link_targets($outputHtmlPath, $html);
+			}
 			$writtenFiles[$outputHtmlPath] = $page->getFilePath();
 			if ($searchEntry !== NULL)
 			{
@@ -381,6 +386,7 @@ function generate_site_html($pages, $fileBasePath, $networkBasePath, $rootUrl, $
 	$writtenFiles = build_html_from_markdown($pages, $fileBasePath, $searchEntries);
 	$writtenFiles += generate_page_list_html($pages, $fileBasePath, $networkBasePath);
 	$writtenFiles += generate_category_pages_html($pages, $fileBasePath, $networkBasePath);
+	check_heading_links();
 
 	$usesSearch = site_uses_search($pages, $fileBasePath);
 	if ($usesSearch)
