@@ -95,7 +95,7 @@ try
 	put('sidebar.md', "#### Menu\n\n[setup](guide/setup.md#install) [footer](#documint-footer) [on one page](#install-1)\n");
 	put('anchors.md', "# Anchors\n\n" . implode("\n", ['[a](guide/setup.md#install)', '[b](/guide/setup.md#install-1)', '[c](guide/setup.md#インストール手順)', '[d](guide/setup.md#' . rawurlencode('インストール手順') . ')',
 		'[e](guide/setup.md#raw)', '[f](guide/setup.md#old)', '[g](guide/setup.md#after-script)', '[h](guide/setup.md#)', '[i](guide/setup.md#TOP)', '[j](#)', '[k](#anchors)', '[l](guide/dynamic.md#unknown)',
-		'[m](guide/setup.md#install:~:text=word)', '[n](#:~:text=word)', '[o](https://example.com/#none)', '`[p](#code)`']) . "\n");
+		'[m](guide/setup.md#install:~:text=word)', '[n](#:~:text=word)', '[q](#%74op)', '[o](https://example.com/#none)', '`[p](#code)`']) . "\n");
 	$result = generate('--strict');
 	check($result['code'] === 0 && !has($result['output'], 'WARNING'), 'valid links to headings pass in strict mode', $result);
 
