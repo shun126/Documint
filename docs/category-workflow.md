@@ -40,4 +40,6 @@ This page shows selected category groups below:
 
 {{category_list size=3, Required, Engineer, Moriya}}
 
+To combine categories into one list, such as required pages for engineers, see [Category Filters](category-filter.md).
+
 {{category Required, Engineer, Moriya}}

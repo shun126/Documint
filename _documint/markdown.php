@@ -648,7 +648,11 @@ function parse_md($path, $pages, $outputPath = NULL)
 			$args = parse_category_list_arguments(isset($match[1]) ? $match[1] : '');
 			if ($args !== NULL)
 			{
-				$body .= build_category_list_markdown($pages, $args['filter'], $args['heading_level'], $outputPath !== NULL ? $outputPath : $path);
+				$body .= build_category_list_markdown($pages, $args['filter'], $args['heading_level'], $outputPath !== NULL ? $outputPath : $path, $args['match']);
+			}
+			else
+			{
+				register_parse_warning($path, $lineNumber, "Invalid option in a category list. Use size=1 to size=6, and match=all or match=any with category names. '" . $token . "'");
 			}
 		}
 		else if (preg_match('/^\{\{category\s+(.+)\}\}$/u', $token, $match))
