@@ -45,6 +45,7 @@ $files = [
 	'tag.md' => "# A & B <T>\n\n{{category Guide}}\n",
 	'entity.md' => "# C &amp; D\n",
 	'code.md' => "# `vector<T>` guide\n",
+	'symbol.md' => "{{title a*b*c `d` _e_}}\n",
 	'bracket.md' => "# Array[0 first\n",
 	'list.md' => "# List\n\n{{page_list}}\n\n{{category_list Guide}}\n",
 	'bom_title.md' => $bom . "{{title With BOM}}\n\n# Heading\n",
@@ -88,11 +89,13 @@ try
 	if (substr_count($list, '<a href="/tag.html">A &amp; B &lt;T&gt;</a>') !== 1 || substr_count($list, '>A &amp; B &lt;T&gt;</a>') !== 2)
 		throw new RuntimeException('page_list and category_list must escape titles: ' . $list);
 
-	// Entities, code spans, and brackets keep working.
+	// Entities, code spans, symbols, and brackets keep working.
 	expect_contains('<title>C &amp; D</title>', $read('entity.html'), 'entity in page title');
 	expect_contains('<a href="/entity.html">C &amp; D</a>', $list, 'entity in page_list');
-	expect_contains('<title>`vector&lt;T&gt;` guide</title>', $read('code.html'), 'code span in page title');
-	expect_contains('<a href="/code.html"><code>vector&lt;T&gt;</code> guide</a>', $list, 'code span in page_list');
+	expect_contains('<title>vector&lt;T&gt; guide</title>', $read('code.html'), 'code span in page title');
+	expect_contains('<a href="/code.html">vector&lt;T&gt; guide</a>', $list, 'code span in page_list');
+	expect_contains('<title>a*b*c `d` _e_</title>', $read('symbol.html'), 'symbols in a title tag');
+	expect_contains('<a href="/symbol.html">a&#42;b&#42;c &#96;d&#96; &#95;e&#95;</a>', $list, 'symbols in page_list');
 	expect_contains('<a href="/bracket.html">Array&#91;0 first</a>', $list, 'unbalanced bracket in page_list');
 
 	// A byte order mark does not change the result.

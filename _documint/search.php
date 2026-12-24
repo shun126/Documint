@@ -114,17 +114,18 @@ function build_search_entry($page, $bodyHtml, $fileBasePath)
 		return NULL;
 	}
 
+	$title = html_entity_decode($page->getTitle(), ENT_QUOTES | ENT_HTML5, 'UTF-8');
 	$sections = [];
 	// Pages such as .php can contain server-side code, which must not be published in the index.
 	if (preg_match('/\.html?$/i', $page->getOutputFilePath()))
 	{
 		$bodyHtml = replace_search_text('/<!--.*?-->|<(script|style)\b.*?<\/\1\s*>|<pre class="mermaid">.*?<\/pre>|<nav class="documint-toc">.*?<\/nav>/is', ' ', $bodyHtml);
-		$sections = build_search_sections($bodyHtml, $page->getTitle());
+		$sections = build_search_sections($bodyHtml, $title);
 	}
 
 	return [
 		'url' => '../' . encode_url_path((string)get_path_below_base($fileBasePath, $page->getOutputFilePath())),
-		'title' => html_entity_decode($page->getTitle(), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+		'title' => $title,
 		'categories' => array_map('strval', $page->getCategories()),
 		'sections' => $sections,
 	];

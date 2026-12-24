@@ -103,7 +103,7 @@ try
 	}
 
 	$links = get_links((string)file_get_contents($testRoot . '/root.html'));
-	check($links === ['hash' => '/c%23.html', 'space' => '/my%20docs/my%20page.html'], 'links from the site root are resolved', print_r($links, true));
+	check($links === ['hash' => '/my%20docs/c%23.html', 'space' => '/my%20docs/my%20page.html'], 'links from the site root are resolved', print_r($links, true));
 
 	// The sitemap is valid XML and lists each page once with an encoded URL.
 	$sitemap = (string)file_get_contents($testRoot . '/sitemap.xml');

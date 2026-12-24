@@ -23,6 +23,18 @@
 
 ### Fixed
 
+- Fixed URLs in page lists, category pages, and `sitemap.xml` when you generate from `_documint/index.php` in a browser. They included `/_documint`, so the links did not open a page.
+- Fixed a page named `template.md`, which replaced the `template.html` of the site. It is now reported as an error, and nothing is written.
+- Fixed Mermaid diagrams that contain text such as `<<interface>>`. The diagram and the diagrams after it were not displayed.
+- Fixed page titles that contained Markdown or badges from the heading, such as `**Name**` or `[![Build](...)](...)`. Titles are now plain text.
+- Fixed page titles of `#Heading` without a space and of headings underlined with `===`. The file name was used.
+- Fixed text after a video on the same line, which was not displayed. Videos also fit narrow screens now, and URLs such as `movie.mp4?v=2` are treated as videos.
+- Fixed links that start with `/`, such as `/guide/setup.md`, when the site has a base path. The base path was missing.
+- Fixed relative links and images in `sidebar.md` on pages in other directories.
+- Fixed the line after `{{{ filename }}}` when the included file has no line break at its end. It was joined to the last line of the file.
+- Fixed slow generation of large sites. In a test with 1,000 pages, the time went from more than a minute to about 4 seconds.
+- Fixed the order of pages in lists, which was different on each system. Pages are now in the order of their file names.
+- Fixed an error page when `config.php` is removed while you are logged in.
 - Fixed `{{{ filename }}}` so that `.pu` files are rendered as PlantUML, and `.html` and `.htm` files are included as HTML fragments. They were processed as Markdown before.
 - Fixed `{{{ filename }}}` so that file names may contain spaces, hyphens, underscores, and non-ASCII characters.
 - Fixed Markdown tables, which had no Bootstrap style. A wide table now scrolls by itself instead of widening the page on a narrow screen.
@@ -51,7 +63,8 @@
 - `{{ filename }}` with two braces included a file by mistake. Use the documented `{{{ filename }}}` instead.
 - A `{{{ filename }}}` tag that was ignored because of its file name now includes the file, or reports an error when the file does not exist.
 - `{{title ...}}` and `{{category ...}}` inside a code block or an `{{html}}` block are now only displayed. Move them outside the block if they should apply to the page.
-- HTML tags in a heading are shown as text when the heading is used as the page title. Use `{{title ...}}` to set a plain title.
+- If the site has a page named `template.md`, rename it. If an earlier version replaced your `template.html` with that page, restore your template.
+- Page titles can change, because they no longer contain Markdown or HTML markup from the heading. Use `{{title ...}}` to set another title.
 - URLs in page lists and `sitemap.xml` are now percent-encoded, including non-ASCII file names. They still point to the same pages.
 - HTML files left over from versions before this one are not in the record. Delete them by hand once if they are still listed in `sitemap.xml`.
 
