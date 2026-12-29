@@ -57,6 +57,7 @@ jobs:
         with:
           name: documint-release
           path: ${{ steps.package.outputs.archive_name }}
+          retention-days: 3
           if-no-files-found: error
           compression-level: 0
 

@@ -83,3 +83,4 @@ jobs:
         with:
           name: documint-site
           path: _site
+          retention-days: 3
