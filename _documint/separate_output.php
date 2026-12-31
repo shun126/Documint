@@ -12,7 +12,7 @@ function prepare_separate_output_directory($source, $output)
 	if (!is_dir($output) && !@mkdir($output, 0777, true))
 		throw new RuntimeException("Cannot create output directory. '" . $output . "'.");
 	$output = realpath($output);
-	if ($output === false || is_same_file($source, $output) || list_directory($output) !== [])
+	if ($output === false || is_same_directory_path($source, $output) || list_directory($output) !== [])
 		throw new RuntimeException('Output must be a new or empty directory distinct from the source.');
 	return $output;
 }
@@ -33,7 +33,7 @@ function copy_separate_site_inputs($source, $destination, $sourceRoot, $output, 
 	{
 		$from = $source . DIRECTORY_SEPARATOR . $name;
 		$to = $destination . DIRECTORY_SEPARATOR . $name;
-		if (is_separate_site_input_excluded($name) || is_link($from) || is_same_file($from, $output) || is_same_file($from, $stage))
+		if (is_separate_site_input_excluded($name) || is_link($from) || is_same_directory_path($from, $output) || is_same_directory_path($from, $stage))
 			continue;
 		$relative = get_path_below_base($sourceRoot, $from);
 		if (isset($record[$relative]) && is_unchanged_generated_file($sourceRoot, $relative, $record[$relative]))

@@ -104,6 +104,17 @@ function normalize_file_path($path)
 }
 
 /*
+Compare canonical paths using the platform's path case conventions. Do not
+depend on inode values, which are not reliable on all Windows PHP versions.
+*/
+function is_same_directory_path($a, $b)
+{
+	$a = normalize_file_path($a);
+	$b = normalize_file_path($b);
+	return DIRECTORY_SEPARATOR === '\\' ? strcasecmp($a, $b) === 0 : $a === $b;
+}
+
+/*
 Prepare the _page_list directory.
 */
 function prepare_page_list_directory($fileBasePath)
@@ -209,7 +220,7 @@ function recursive_resolve_template_path($path)
 		return $template_file_name;
 
 	$parent_path = dirname($path);
-	if ($parent_path === $path || (isset($GLOBALS['documint_template_root']) && is_same_file($path, $GLOBALS['documint_template_root'])))
+	if ($parent_path === $path || (isset($GLOBALS['documint_template_root']) && is_same_directory_path($path, $GLOBALS['documint_template_root'])))
 		return NULL;
 
 	return recursive_resolve_template_path($parent_path);
@@ -243,7 +254,7 @@ function recursive_resolve_sidebar_path($path)
 		return $sidebar_file_name;
 
 	$parent_path = dirname($path);
-	if ($parent_path === $path || (isset($GLOBALS['documint_template_root']) && is_same_file($path, $GLOBALS['documint_template_root'])))
+	if ($parent_path === $path || (isset($GLOBALS['documint_template_root']) && is_same_directory_path($path, $GLOBALS['documint_template_root'])))
 		return NULL;
 
 	return recursive_resolve_sidebar_path($parent_path);
