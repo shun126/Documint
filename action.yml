@@ -1,0 +1,67 @@
+name: Documint
+description: Generate a static website from Markdown using Documint
+branding:
+  icon: book-open
+  color: green
+inputs:
+  source:
+    description: Source directory relative to the checked-out workspace
+    default: docs
+  output:
+    description: New or empty output directory relative to the workspace
+    default: _site
+  mode:
+    description: Generation mode (site or readme-index)
+    default: readme-index
+  root-url:
+    description: Site origin, without a trailing path
+    default: http://localhost
+  base-path:
+    description: URL path prefix for the site, e.g. /repository
+    default: ''
+  strict:
+    description: Fail the build when Documint reports warnings
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Ensure PHP is available
+      shell: bash
+      run: |
+        set -euo pipefail
+        if ! command -v php >/dev/null 2>&1; then
+          if [[ "${RUNNER_OS}" == Linux ]] && command -v apt-get >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y php-cli php-mbstring
+          else
+            echo 'PHP CLI is required on the runner.' >&2
+            exit 1
+          fi
+        fi
+        php -v
+
+    - name: Generate site
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        DOCUMINT_ACTION_PATH: ${{ github.action_path }}
+        DOCUMINT_SOURCE: ${{ inputs.source }}
+        DOCUMINT_OUTPUT: ${{ inputs.output }}
+        DOCUMINT_MODE: ${{ inputs.mode }}
+        DOCUMINT_ROOT_URL: ${{ inputs.root-url }}
+        DOCUMINT_BASE_PATH: ${{ inputs.base-path }}
+        DOCUMINT_STRICT: ${{ inputs.strict }}
+      run: |
+        set -euo pipefail
+        case "$DOCUMINT_MODE" in
+          site|readme-index) ;;
+          *) echo 'Invalid mode (expected site or readme-index).' >&2; exit 1 ;;
+        esac
+        args=(--source="$DOCUMINT_SOURCE" --output="$DOCUMINT_OUTPUT" --mode="$DOCUMINT_MODE"
+              --root-url="$DOCUMINT_ROOT_URL" --base-path="$DOCUMINT_BASE_PATH")
+        case "$DOCUMINT_STRICT" in
+          true) args+=(--strict) ;;
+          false) ;;
+          *) echo 'Invalid strict value (expected true or false).' >&2; exit 1 ;;
+        esac
+        php "$DOCUMINT_ACTION_PATH/_documint/index.php" "${args[@]}"

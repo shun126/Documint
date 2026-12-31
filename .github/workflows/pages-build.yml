@@ -14,69 +14,33 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-        with:
-          submodules: recursive
-
-      - name: Ensure PHP is available
-        run: |
-          if ! command -v php >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y php-cli
-          fi
-          php -v
 
       - name: Build docs with Documint
+        uses: ./
+        with:
+          source: docs
+          output: _site
+          mode: readme-index
+          root-url: https://example.test
+          base-path: /documint
+      - name: Verify generated site
         shell: bash
         run: |
           set -euo pipefail
-
-          build_source="${RUNNER_TEMP}/documint-source"
-          site_dir="${GITHUB_WORKSPACE}/_site"
-          response_file="${RUNNER_TEMP}/documint-build-response.html"
-
-          rm -rf "${build_source}" "${site_dir}"
-          mkdir -p "${build_source}" "${site_dir}"
-
-          test -f _documint/parsedown/Parsedown.php
-
-          cp -R _documint "${build_source}/_documint"
-          mv "${build_source}/_documint/config.sample.php" "${build_source}/_documint/config.php"
-          cp -R docs/. "${build_source}/"
-          sed -i 's|(../_page_list/index.html)|(_page_list/index.html)|g' "${build_source}/sidebar.md"
-          grep -Fq '](_page_list/index.html)' "${build_source}/sidebar.md"
-
-          if ! php "${build_source}/_documint/index.php" \
-            --id=admin \
-            --password=password \
-            --mode=readme-index \
-            --strict \
-            --root-url=http://localhost \
-            >"${response_file}" 2>&1; then
-            cat "${response_file}"
-            exit 1
-          fi
-
-          test -d "${build_source}/_page_list"
-          test -f "${build_source}/sitemap.xml"
-
-          cp -R "${build_source}/_page_list" "${site_dir}/_page_list"
-          cp -R "${build_source}/images" "${site_dir}/images"
-          cp "${build_source}"/*.html "${site_dir}/"
-          cp "${build_source}/sitemap.xml" "${site_dir}/sitemap.xml"
-
-          test -f "${site_dir}/index.html"
-          test -f "${site_dir}/markdown-basics.html"
-          test -f "${site_dir}/advanced-features.html"
-          test -f "${site_dir}/category-workflow.html"
-          test -f "${site_dir}/feature-reference.html"
-          test -f "${site_dir}/_page_list/index.html"
-          test -f "${site_dir}/_page_list/search-index.json"
-          test -f "${site_dir}/_page_list/search.js"
-          test -f "${site_dir}/sitemap.xml"
-          test -d "${site_dir}/images"
-          test ! -e "${site_dir}/README.html"
-          test ! -e "${site_dir}/docs/index.html"
-          test -z "$(find "${site_dir}" -name 'config*.php' -print -quit)"
+          test -f "_site/index.html"
+          test -f "_site/markdown-basics.html"
+          test -f "_site/advanced-features.html"
+          test -f "_site/category-workflow.html"
+          test -f "_site/feature-reference.html"
+          test -f "_site/_page_list/index.html"
+          test -f "_site/_page_list/search-index.json"
+          test -f "_site/_page_list/search.js"
+          test -f "_site/sitemap.xml"
+          test -d "_site/images"
+          test ! -e "_site/README.html"
+          test ! -e "_site/docs/index.html"
+          test -z "$(find _site -name 'config*.php' -o -name '*.md' -o -name 'template.html')"
+          grep -Fq "<loc>https://example.test/documint/index.html</loc>" _site/sitemap.xml
 
       - name: Upload built site artifact
         uses: actions/upload-artifact@v4

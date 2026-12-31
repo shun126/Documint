@@ -49,7 +49,7 @@ Documint は Markdown ファイルと同じ場所に `.html` ファイルを生�
 - `_page_list/category-*.html`
 - `sitemap.xml`
 
-ページを生成する前に、`_documint/config.sample.php` を `_documint/config.php` にコピーします。
+ブラウザーから生成する場合は、`_documint/config.sample.php` を `_documint/config.php` にコピーします。
 
 ```bash
 cp _documint/config.sample.php _documint/config.php
@@ -64,22 +64,85 @@ define('DOCUMINT_AUTH_PASSWORD', 'your-password');
 
 初期パスワードを変更するまで、ブラウザーからは生成できません。`config.php` は Git の管理対象外で、リリースパッケージには `config.sample.php` だけが含まれるため、更新しても設定は上書きされません。GitHub Pages のように PHP を実行しない環境では内容がそのまま読めてしまうため、公開するファイルに `config.php` を含めないでください。
 
-CI などのコマンドライン環境から実行する場合は、`--id`、`--password`、`--mode` を渡して認証し、生成モードを選択します。
+CLI 実行では認証情報や `config.php` は不要です。設定ファイルがあれば PlantUML サーバーなどの任意設定を読み込みます。従来の認証オプションは受け取って無視します。
 
 ```bash
-php _documint/index.php --id=admin --password=your-password --mode=site
-php _documint/index.php --id=admin --password=your-password --mode=readme-index
+php _documint/index.php --mode=site
+php _documint/index.php --mode=readme-index
 ```
 
-ブラウザーから正しいIDとパスワードで生成すると、認証状態はログイン時点から1時間維持されます。その間は生成のたびにIDとパスワードを再入力する必要はありません。共有端末では、作業後に画面の「ログアウト」を押してください。CLI実行ではセッションを使用せず、従来どおり実行ごとに認証情報が必要です。
+ブラウザーから正しいIDとパスワードで生成すると、認証状態はログイン時点から1時間維持されます。その間は生成のたびにIDとパスワードを再入力する必要はありません。共有端末では、作業後に画面の「ログアウト」を押してください。CLI 実行ではセッションを使用しません。
 
-`--mode=site` では、各 Markdown ファイルと同じ名前の HTML ファイルを生成します。`--mode=readme-index` では、それ以外の Markdown ファイルは通常どおり生成しつつ、すべての `README.md` を同じディレクトリの `README.html` ではなく `index.html` として生成します。`README.md` と `index.md` が同じディレクトリにある場合、どちらも `index.html` を生成するためエラーになります。サイトマップの URL に CI 固有の値が必要な場合は、`--root-url` と `--base-path` も指定できます。コマンドラインで渡したパスワードはシェル履歴に残る場合があるため注意してください。
+`--mode=site` では、各 Markdown ファイルと同じ名前の HTML ファイルを生成します。`--mode=readme-index` では、それ以外の Markdown ファイルは通常どおり生成しつつ、すべての `README.md` を同じディレクトリの `README.html` ではなく `index.html` として生成します。`README.md` と `index.md` が同じディレクトリにある場合、どちらも `index.html` を生成するためエラーになります。サイトマップの URL に CI 固有の値が必要な場合は、`--root-url` と `--base-path` も指定できます。
 
 CLI 実行は成功すると終了ステータス `0` を返します。生成エラーが発生した場合は、復旧可能な生成処理を完了した後、エラーを標準エラー出力へ書き込み、終了ステータス `1` で終了します。
 
 ```bash
-php _documint/index.php --id=admin --password=your-password --mode=site --root-url=https://example.com --base-path=docs
+php _documint/index.php --mode=site --root-url=https://example.com --base-path=docs
 ```
+
+### ソースと出力先を分離する
+
+パスは作業ディレクトリからの相対パス、または絶対パスで指定します。
+`--source` を省略すると従来のサイトルート、`--output` を省略すると従来どおりソース内に生成します。
+
+```bash
+php _documint/index.php --source=docs --output=_site --mode=readme-index --strict
+```
+
+- ソースを書き換えず、HTML、ページ一覧、検索、サイトマップ、CSS、JavaScript、画像、フォント、動画などを相対ディレクトリ構造を維持して出力します。
+- 公開を目的とした専用のソースディレクトリを指定してください。ドットで始まる項目、シンボリックリンク、`_documint`、`_page_list`、`rs-vendor`、`config.php`、`config.sample.php`、以前の生成物（記録と内容が一致するもの）は除外します。アンダースコアで始まるディレクトリはインクルードに使用できますが、公開されません。Markdown、図のソース、PHP ソース、テンプレート、生成済みのサイドバーも公開対象外です。出力拡張子を明示指定して生成されたページは公開されます。
+- 出力先はソースとは別の空または新規ディレクトリである必要があります。ソース内に出力先を置く場合は走査対象外になります。`--clean` を指定しても既存の出力ファイルを自動削除する処理はありません。
+- テンプレートとサイドバーは指定したソース内で探索し、見つからない場合は同梱版を使用します。静的ファイルを生成ページが上書きする場合はエラーにします。生成エラー（または `--strict` で警告）がある場合は公開しません。
+
+### 公式 GitHub Action による公開
+
+GitHub Pages の Source を **GitHub Actions** に設定することで、Markdown の更新時に自動生成・公開できます。
+Documint と Parsedown は Action に同梱されています。
+Ubuntu のホストランナーで動作し、セルフホストの場合は Bash と PHP CLI が必要です（Linux の apt 環境では PHP のインストールも試みます）。
+
+```yaml
+name: Deploy documentation
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+        id: pages
+      - uses: shun126/Documint@main
+        with:
+          source: docs
+          output: _site
+          mode: readme-index
+          root-url: ${{ steps.pages.outputs.origin }}
+          base-path: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+```
+
+`@main` は開発ブランチを参照します。再現性を重視する場合は、対応するリリースタグまたはコミットを指定してください。
+既定値は `source: docs`、`output: _site`、`mode: readme-index`、
+`root-url: http://localhost`、空の `base-path`、`strict: 'true'` です。
+警告を許容するには `strict: 'false'` を指定します。
 
 ### 警告
 
@@ -92,7 +155,7 @@ php _documint/index.php --id=admin --password=your-password --mode=site --root-u
 CLI では、警告を標準エラー出力へ書き込みます。CI などで警告を失敗として扱う場合は、`--strict` を指定します。警告があると、終了ステータスが `1` になります。
 
 ```bash
-php _documint/index.php --id=admin --password=your-password --mode=site --strict
+php _documint/index.php --mode=site --strict
 ```
 
 不要になった HTML を削除するには、`--clean` を指定するか、ブラウザーの画面で削除のチェックボックスを選択します。Documint は生成したファイルを `_page_list/.generated-files.json` に記録し、記録した後に内容が変わっていないファイルだけを削除します。自分で書いた HTML や編集した HTML は残ります。生成中にエラーが発生した場合は、何も削除しません。

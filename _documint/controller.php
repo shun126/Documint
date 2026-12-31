@@ -34,8 +34,10 @@ function get_cli_option_value($optionName, $defaultValue = NULL)
 		{
 			return substr($argument, strlen($prefix));
 		}
-		if ($argument === '--' . $optionName && $i + 1 < $count)
+		if ($argument === '--' . $optionName)
 		{
+			if ($i + 1 >= $count || strpos($argv[$i + 1], '--') === 0)
+				throw new RuntimeException('Missing value for --' . $optionName . '.');
 			return $argv[$i + 1];
 		}
 	}
@@ -65,6 +67,13 @@ function build_execution_context()
 
 	if (PHP_SAPI === 'cli')
 	{
+		$source = get_cli_option_value('source');
+		if ($source !== NULL)
+		{
+			$fileBasePath = $source === '' ? false : realpath($source);
+			if ($fileBasePath === false || !is_dir($fileBasePath))
+				throw new RuntimeException('Source must be an existing directory.');
+		}
 		$rootUrl = get_cli_option_value('root-url', 'http://localhost');
 		$networkBasePath = get_cli_option_value('base-path', '');
 		$networkBasePath = '/' . trim($networkBasePath, '/');
@@ -103,7 +112,7 @@ function run_generation_mode($mode, $clean = false)
 {
 	// Load the settings even if authentication did not, and reject an invalid
 	// PlantUML server before any page is written.
-	load_documint_config();
+	load_documint_config(PHP_SAPI !== 'cli');
 	get_plantuml_server_url();
 
 	$context = build_execution_context();
@@ -111,6 +120,17 @@ function run_generation_mode($mode, $clean = false)
 	$networkBasePath = $context['network_base_path'];
 	$rootUrl = $context['root_url'];
 	$normalizedMode = normalize_generation_mode($mode);
+	if (PHP_SAPI === 'cli')
+	{
+		$output = get_cli_option_value('output');
+		if ($output !== NULL)
+		{
+			generate_separate_site($fileBasePath, $output, $networkBasePath, $rootUrl, $normalizedMode);
+			return;
+		}
+		if (get_cli_option_value('source') !== NULL)
+			$GLOBALS['documint_template_root'] = $fileBasePath;
+	}
 	$pages = collect_markdown_pages($fileBasePath, $networkBasePath, $normalizedMode);
 	generate_site_html($pages, $fileBasePath, $networkBasePath, $rootUrl, $clean);
 }
@@ -126,7 +146,6 @@ function run_documint_controller()
 
 		if (PHP_SAPI === 'cli')
 		{
-			require_cli_generation_authentication();
 			run_generation_mode($requestedMode, has_cli_flag('clean'));
 		}
 		else if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'logout')
