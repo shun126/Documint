@@ -1,4 +1,0 @@
-Parsedown by Emanuil Rusev, MIT license (LICENSE.txt).
-Source: https://github.com/erusev/parsedown
-Vendored revision: 4e433a8d57078645b55d21fd12c887d3ba6ca01e
-Parsedown.php, LICENSE.txt and readme.md are unchanged from this revision.
