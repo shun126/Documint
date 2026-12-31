@@ -25,6 +25,21 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Ensure Parsedown is available
+      shell: bash
+      env:
+        DOCUMINT_ACTION_PATH: ${{ github.action_path }}
+        PARSEDOWN_REVISION: 4e433a8d57078645b55d21fd12c887d3ba6ca01e
+      run: |
+        set -euo pipefail
+        parsedown_file="$DOCUMINT_ACTION_PATH/_documint/parsedown/Parsedown.php"
+        if [[ ! -f "$parsedown_file" ]]; then
+          mkdir -p "$(dirname "$parsedown_file")"
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/erusev/parsedown/${PARSEDOWN_REVISION}/Parsedown.php" \
+            --output "$parsedown_file"
+        fi
+
     - name: Ensure PHP is available
       shell: bash
       run: |

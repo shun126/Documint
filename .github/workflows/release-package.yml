@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          submodules: true
 
       - name: Create release package
         id: package
@@ -40,7 +42,6 @@ jobs:
           cp _documint/parsedown/Parsedown.php "${staging_dir}/_documint/parsedown/"
           cp _documint/parsedown/LICENSE.txt "${staging_dir}/_documint/parsedown/"
           cp _documint/parsedown/readme.md "${staging_dir}/_documint/parsedown/"
-          cp _documint/parsedown/UPSTREAM.txt "${staging_dir}/_documint/parsedown/"
 
           (
             cd "${staging_dir}"
@@ -48,7 +49,7 @@ jobs:
           )
 
           test "$(unzip -Z1 "${archive}" | grep -E '^_documint/parsedown/[^/]+$' | LC_ALL=C sort | tr '\n' ' ')" = \
-            "_documint/parsedown/LICENSE.txt _documint/parsedown/Parsedown.php _documint/parsedown/UPSTREAM.txt _documint/parsedown/readme.md "
+            "_documint/parsedown/LICENSE.txt _documint/parsedown/Parsedown.php _documint/parsedown/readme.md "
           test "$(unzip -Z1 "${archive}" | grep -E '^_documint/config[^/]*$')" = "_documint/config.sample.php"
 
       - name: Upload release package
