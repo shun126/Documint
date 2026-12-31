@@ -1,7 +1,8 @@
 <?php
 
 /*
-Copy this file to config.php, then change the generation ID and password.
+For browser generation, copy this file to config.php, then change the
+generation ID and password. CLI generation does not require config.php.
 Web generation is disabled while the password is still 'password'.
 Do not commit config.php or include it in published files.
 */

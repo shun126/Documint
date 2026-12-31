@@ -55,7 +55,7 @@ Documint will generate `.html` files beside your Markdown files, plus:
 - `_page_list/category-*.html`
 - `sitemap.xml`
 
-Before generating pages, copy `_documint/config.sample.php` to `_documint/config.php`:
+For browser generation, copy `_documint/config.sample.php` to `_documint/config.php`:
 
 ```bash
 cp _documint/config.sample.php _documint/config.php
@@ -70,22 +70,102 @@ define('DOCUMINT_AUTH_PASSWORD', 'your-password');
 
 Browser generation is disabled until you change the default password. Git ignores `config.php`, and release packages contain only `config.sample.php`, so upgrading does not overwrite your settings. Do not include `config.php` in files published to a host that does not run PHP, such as GitHub Pages, because its contents would be readable.
 
-When running from CI or another command-line environment, pass `--id`, `--password`, and `--mode` to authenticate and choose the generation mode:
+CLI generation does not require credentials or `config.php`. If present, the configuration is still read for optional settings (such as the PlantUML server). The legacy credential arguments are accepted and ignored.
 
 ```bash
-php _documint/index.php --id=admin --password=your-password --mode=site
-php _documint/index.php --id=admin --password=your-password --mode=readme-index
+php _documint/index.php --mode=site
+php _documint/index.php --mode=readme-index
 ```
 
-After a successful browser generation, authentication remains valid for one hour from login, so you do not need to re-enter the ID and password for each generation. On a shared computer, use the **Log out** button when you finish. CLI runs do not use this session and still require credentials each time.
+After a successful browser generation, authentication remains valid for one hour from login, so you do not need to re-enter the ID and password for each generation. On a shared computer, use the **Log out** button when you finish. CLI runs do not use this session.
 
-Use `--mode=site` to generate each Markdown file as a same-named HTML file. Use `--mode=readme-index` to generate every `README.md` as `index.html` in the same directory instead of `README.html`, while generating all other Markdown files normally. A directory containing both `README.md` and `index.md` is rejected because both would produce `index.html`. You can also pass `--root-url` and `--base-path` when sitemap URLs need CI-specific values. Be careful when passing passwords on the command line because they may be saved in shell history.
+Use `--mode=site` to generate each Markdown file as a same-named HTML file. Use `--mode=readme-index` to generate every `README.md` as `index.html` in the same directory instead of `README.html`, while generating all other Markdown files normally. A directory containing both `README.md` and `index.md` is rejected because both would produce `index.html`. You can also pass `--root-url` and `--base-path` when sitemap URLs need CI-specific values.
 
 CLI runs exit with status `0` on success. If any generation error occurs, the error is written to standard error and the process exits with status `1` after completing any recoverable generation work.
 
 ```bash
-php _documint/index.php --id=admin --password=your-password --mode=site --root-url=https://example.com --base-path=docs
+php _documint/index.php --mode=site --root-url=https://example.com --base-path=docs
 ```
+
+### Separate source and output directories
+
+Use paths relative to the current working directory (or absolute paths). If
+`--source` is omitted, the site directory next to `_documint` is used. If
+`--output` is omitted, generation remains in place, as before.
+
+```bash
+php _documint/index.php --source=docs --output=_site --mode=readme-index --strict
+```
+
+- The source is unchanged. Generated pages, search, lists and sitemap, plus
+  ordinary static assets such as CSS, JavaScript, images, fonts and videos, are
+  written with their relative directory structure preserved.
+- Use a dedicated source directory containing content intended for publication.
+  Dot-prefixed entries, symbolic links, `_documint`, `_page_list`, `rs-vendor`,
+  `config.php`, `config.sample.php`, and unchanged outputs from earlier
+  in-place builds are skipped. Underscore-prefixed directories (for example
+  `_components`) may supply includes but are not published. Markdown, diagram
+  sources, PHP source files, templates and generated sidebar HTML are excluded from publication.
+  Pages explicitly generated with a custom output extension are still published.
+- The destination must be new or empty and different from the source. A
+  destination inside the source is excluded from the build. Documint never
+  deletes existing destination files (including with `--clean`). Use a new empty destination for each build.
+- Templates and sidebars are resolved within the selected source tree, with the
+  bundled defaults as a fallback. A generated page that would overwrite a static
+  source asset is an error. Generation errors (or warnings with `--strict`)
+  prevent publication.
+
+### GitHub Pages with the official Action
+
+The composite Action contains Documint and Parsedown, so no configuration file
+or separate Documint checkout is needed. It runs on Ubuntu-hosted runners;
+self-hosted runners need Bash and PHP CLI (the Action can install PHP via apt on
+Linux if needed). After enabling **GitHub Actions** as the Pages source in
+repository settings, use a workflow such as the following
+(`@main` tracks the development branch; pin a released version or commit for
+reproducible builds when available).
+
+```yaml
+name: Deploy documentation
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+        id: pages
+      - uses: shun126/Documint@main
+        with:
+          source: docs
+          output: _site
+          mode: readme-index
+          root-url: ${{ steps.pages.outputs.origin }}
+          base-path: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+```
+
+Action inputs default to `source: docs`, `output: _site`,
+`mode: readme-index`, `root-url: http://localhost`, an empty `base-path`,
+and `strict: 'true'`. Pass `strict: 'false'` to permit warnings.
 
 ### Warnings
 
@@ -98,7 +178,7 @@ Documint reports the following problems as warnings and still generates the site
 CLI runs write warnings to standard error. Add `--strict` to exit with status `1` when there is a warning, for example in CI:
 
 ```bash
-php _documint/index.php --id=admin --password=your-password --mode=site --strict
+php _documint/index.php --mode=site --strict
 ```
 
 To delete the outdated HTML files, add `--clean`, or select the delete option in the browser. Documint records the files it generates in `_page_list/.generated-files.json`, and deletes only recorded files whose content has not changed since then. HTML files that you wrote or edited are kept, and nothing is deleted when generation reports an error.

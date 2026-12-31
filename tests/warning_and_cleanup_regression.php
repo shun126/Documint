@@ -42,7 +42,7 @@ function generate($options = '')
 {
 	global $testRoot;
 	$command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($testRoot . '/_documint/index.php');
-	exec($command . ' --id=admin --password=password --root-url=https://example.test --base-path=docs ' . $options . ' 2>&1', $lines, $code);
+	exec($command . ' --root-url=https://example.test --base-path=docs ' . $options . ' 2>&1', $lines, $code);
 	return ['code' => $code, 'output' => implode("\n", $lines), 'sitemap' => (string)file_get_contents($testRoot . '/sitemap.xml')];
 }
 
@@ -66,7 +66,6 @@ function exists($name)
 try
 {
 	copy_directory(__DIR__ . '/../_documint', $testRoot . '/_documint');
-	copy($testRoot . '/_documint/config.sample.php', $testRoot . '/_documint/config.php');
 
 	// Valid links do not produce warnings.
 	put('index.md', "# Home\n\n[page](guide/page.md#top) [root](/guide/page.md) [web](https://example.com/a.md) [top](#top)\n");

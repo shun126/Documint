@@ -44,6 +44,7 @@
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'search.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'generator.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'web.php';
+	require_once __DIR__ . DIRECTORY_SEPARATOR . 'separate_output.php';
 	require_once __DIR__ . DIRECTORY_SEPARATOR . 'controller.php';
 
 	run_documint_controller();

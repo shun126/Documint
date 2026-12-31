@@ -209,7 +209,7 @@ function recursive_resolve_template_path($path)
 		return $template_file_name;
 
 	$parent_path = dirname($path);
-	if ($parent_path === $path)
+	if ($parent_path === $path || (isset($GLOBALS['documint_template_root']) && is_same_file($path, $GLOBALS['documint_template_root'])))
 		return NULL;
 
 	return recursive_resolve_template_path($parent_path);
@@ -243,7 +243,7 @@ function recursive_resolve_sidebar_path($path)
 		return $sidebar_file_name;
 
 	$parent_path = dirname($path);
-	if ($parent_path === $path)
+	if ($parent_path === $path || (isset($GLOBALS['documint_template_root']) && is_same_file($path, $GLOBALS['documint_template_root'])))
 		return NULL;
 
 	return recursive_resolve_sidebar_path($parent_path);
